@@ -16,7 +16,7 @@ The classic information-theoretic route shown here needs **two** servers that ne
 
 1. The client encrypts a **selection vector** `b` of length `N` under BFV: `b[index] = 1`, every other entry `0`.
 2. The server computes `Σᵢ Rᵢ · Enc(bᵢ)` over its own plaintext records — one **plaintext-by-ciphertext multiplication** per record, then homomorphic addition.
-3. Every term with `bᵢ = 0` contributes the zero polynomial. The single term with `bᵢ = 1` contributes `R_index`. So the sum **is** the record, and one ciphertext comes back.
+3. Every term with `bᵢ = 0` is a ciphertext that decrypts to the zero polynomial. The term with `bᵢ = 1` decrypts to `R_index`. The server sends the sum as one ciphertext, and the client decrypts it to obtain `R_index`.
 
 The **Compressed Query** exhibit covers the same 64-record catalog with four fixed 16-selector blocks. The selected block encrypts `16⁻¹ · X^localIndex`; the other three encrypt zero. All four ciphertexts cross the wire, with no plaintext index or selected-block field; the choice is present only under encryption and hidden under the compressed path's stated assumptions. The server expands every block with the odd substitutions `X → X^1025`, `X^513`, `X^257` and `X^129`, noisy binary-gadget key switching, additions and negacyclic shifts; scans all 64 records; and returns four fixed ciphertexts. The client keeps the response for its private block. The direct decrypt, compressed decrypt and independently built catalog record must agree byte for byte and pass the record's SHA-256 decode tag; that tag detects decoding errors here, not a malicious server.
 
