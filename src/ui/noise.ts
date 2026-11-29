@@ -64,6 +64,8 @@ interface PanelState {
   tripFailure: Failure | null;
   /** Why the last retrieval was thrown away, or null if none was. */
   retired: string | null;
+  /** Monotonic identity for the exact settings/selection allowed to finish. */
+  generation: number;
 }
 
 const state: PanelState = {
@@ -73,6 +75,7 @@ const state: PanelState = {
   runFailure: null,
   tripFailure: null,
   retired: null,
+  generation: 0,
 };
 
 /**
@@ -84,6 +87,7 @@ const state: PanelState = {
  * is printed, because a silently empty panel reads as "not run yet".
  */
 export function resetNoise(reason?: string): void {
+  state.generation += 1;
   // `|| state.retired` matters: after the first retirement there is no result
   // left to guard on, so without it a SECOND parameter change would leave the
   // first change's reason on screen — a retirement notice naming the wrong cause
@@ -93,6 +97,7 @@ export function resetNoise(reason?: string): void {
   state.text = '';
   state.runFailure = null;
   state.tripFailure = null;
+  state.running = false;
 }
 
 export function renderNoise(root: HTMLElement, lab: Lab): void {
@@ -270,9 +275,10 @@ function runOutput(lab: Lab): HTMLElement {
     el(
       'p',
       { class: 'inline-note' },
-      `The out-of-range count and the tag check are things a real client could do for itself; the ` +
-        `budget is not, because measuring it needs the secret key AND the true record, and a ` +
-        `client that had the record would not be asking. Note how unequal the two client-side ` +
+      `The out-of-range count and the tag check are things a real client could do for itself; this ` +
+        `ground-truth budget diagnostic is not, because it needs the client's secret key AND the ` +
+        `independently known teaching record. A real PIR client owns its decryption key but does ` +
+        `not already have the requested record. Note how unequal the two client-side ` +
         `checks are: just past the ceiling most coefficients still decode correctly and the few ` +
         `that drift land on other legal nibbles, so the out-of-range count is often ZERO while the ` +
         `record is already wrong. The tag is what notices. That is why a PIR deployment sizes its ` +
@@ -295,17 +301,17 @@ function budgetTable(lab: Lab): HTMLElement {
     el(
       'caption',
       {},
-      `Predicted remaining budget at ${s.modulus.label}, ${s.recordBytes}-byte records. Six-sigma ` +
-        `bound from the parameters — no ciphertext involved. Anything at or below zero cannot be ` +
-        `decrypted.`
+      `Modeled remaining margin at ${s.modulus.label}, ${s.recordBytes}-byte records. Six-sigma ` +
+        `estimate from the parameters — no ciphertext involved. Actual success or failure is ` +
+        `established only by decoding the response.`
     ),
     el(
       'thead',
       {},
       el('tr', {}, [
         el('th', { class: 'num' }, 'Shelf length'),
-        el('th', { class: 'num' }, 'Predicted budget'),
-        el('th', {}, 'Verdict'),
+        el('th', { class: 'num' }, 'Modeled margin'),
+        el('th', {}, 'Predicted risk'),
       ])
     ),
     el(
@@ -320,10 +326,10 @@ function budgetTable(lab: Lab): HTMLElement {
             'td',
             {},
             bits <= 0
-              ? el('span', { class: 'pill pill-bad' }, ['✕ exhausted'])
+              ? el('span', { class: 'pill pill-bad' }, ['✕ high risk'])
               : bits < 3
                 ? el('span', { class: 'pill pill-warn' }, ['⚠ thin'])
-                : el('span', { class: 'pill pill-ok' }, ['✓ decodable'])
+                : el('span', { class: 'pill pill-ok' }, ['✓ modeled margin'])
           ),
         ]);
       })
@@ -393,17 +399,17 @@ function failureLab(): HTMLElement {
       el(
         'p',
         {},
-        `Nothing checks that your selection vector is one-hot, and nothing can: the server cannot ` +
-          `read it. Send a vector with two ones and the server answers faithfully — you get the ` +
+        `This lesson performs no proof that the encrypted selection vector is one-hot; the server ` +
+          `cannot inspect it directly. Send a vector with two ones and the server answers faithfully — you get the ` +
           `SUM of two records modulo 17, which is neither of them and carries no failure code at ` +
           `all, because no rule was broken.`
       ),
       el(
         'p',
         {},
-        `That is a real property of unauthenticated PIR, and it matters: PIR is a privacy ` +
-          `mechanism, not an access-control one. A deployment that needs to bound what a client can ` +
-          `extract has to add something — a proof that the query is well-formed, or a rate limit, ` +
+        `Privacy and authorization are separate properties. A deployment that needs to bound what ` +
+          `a client can extract has to add something — for example a separate zero-knowledge proof ` +
+          `that the encrypted query satisfies an admissibility condition, or a rate limit, ` +
           `or both. The test suite pins this behaviour so it stays visible.`
       ),
     ]),
@@ -516,6 +522,7 @@ async function tripNoise(root: HTMLElement, lab: Lab): Promise<void> {
 
 async function run(root: HTMLElement, lab: Lab): Promise<void> {
   if (state.running) return;
+  const generation = state.generation;
   state.running = true;
   state.runFailure = null;
   state.retired = null;
@@ -533,9 +540,11 @@ async function run(root: HTMLElement, lab: Lab): Promise<void> {
       s.recordBytes,
       bytesToCoefficients(s.records[s.selectedIndex], s.params.n)
     );
+    if (generation !== state.generation) return;
     state.decoded = decoded;
     state.text = recordText(decoded.bytes);
   } catch (e) {
+    if (generation !== state.generation) return;
     state.decoded = null;
     state.text = '';
     state.runFailure =
@@ -543,6 +552,7 @@ async function run(root: HTMLElement, lab: Lab): Promise<void> {
         ? { code: e.code, detail: e.detail }
         : { code: 'UNEXPECTED', detail: String(e) };
   }
+  if (generation !== state.generation) return;
   state.running = false;
   redraw(root, lab);
 }

@@ -181,8 +181,10 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
           'p',
           {},
           `The encryption is BFV (Junfeng Fan and Frederik Vercauteren, "Somewhat Practical Fully ` +
-            `Homomorphic Encryption", IACR ePrint 2012/144). The noise budget is Microsoft SEAL's ` +
-            `invariant noise budget, -log2(2·||v||), measured by decryption rather than estimated.`
+            `Homomorphic Encryption", IACR ePrint 2012/144). The displayed measured budget is this ` +
+            `lesson's ground-truth residual: it uses the client's secret key and the independently ` +
+            `known teaching record. Microsoft SEAL's invariant-noise-budget routine instead derives ` +
+            `its value from the ciphertext and decryptor key without needing a known record.`
         ),
         el(
           'p',

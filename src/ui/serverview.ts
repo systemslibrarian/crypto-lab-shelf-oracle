@@ -278,7 +278,8 @@ function trialOutput(): HTMLElement {
   return el('div', {}, [
     verdict('pass', [
       el('strong', {}, `Fresh randomness: ${fresh}/${trials} correct (${freshPct}%). `),
-      `Chance is ${(100 / TRIAL_SHELF).toFixed(1)}%. The attack learns nothing.`,
+      `Chance is ${(100 / TRIAL_SHELF).toFixed(1)}%. This finite teaching experiment found no ` +
+        `advantage at these parameters; the privacy claim itself remains assumption-based.`,
     ]),
     verdict('alarm', [
       el('strong', {}, `Reused randomness: ${reused}/${trials} correct (${reusedPct}%). `),

@@ -873,6 +873,47 @@ test.describe('verdict retirement', () => {
     );
   });
 
+  test('a retired fold completion cannot mix old bytes with a newly selected title', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const subtle = crypto.subtle;
+      const original = subtle.digest.bind(subtle);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let delayed = false;
+      Object.defineProperty(subtle, 'digest', {
+        configurable: true,
+        value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+          if (!delayed) {
+            delayed = true;
+            await gate;
+          }
+          return original(...args);
+        },
+      });
+      (window as typeof window & { releaseOldDigest?: () => void }).releaseOldDigest = release;
+    });
+
+    const oldTitle = await page.locator('#panel-shelf .shelf-item').first().innerText();
+    await openTab(page, /Homomorphic Selection/, '#panel-fold');
+    await page.getByRole('button', { name: 'Fold the rest' }).click();
+    await expect(page.locator('#panel-fold [data-role="final"]')).toContainText('Decoding');
+
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.locator('#panel-shelf .shelf-item').nth(1).click();
+    const newTitle = await page.locator('#panel-shelf .shelf-item').nth(1).innerText();
+    expect(newTitle).not.toBe(oldTitle);
+    await page.evaluate(() => {
+      (window as typeof window & { releaseOldDigest?: () => void }).releaseOldDigest?.();
+    });
+
+    await openTab(page, /Homomorphic Selection/, '#panel-fold');
+    await expect(page.locator('#panel-fold [data-role="final"]')).toHaveCount(0);
+    await expect(page.locator('#panel-fold')).toContainText('selected shelf position changed to 1');
+  });
+
   test('NO-OP GUARD: re-selecting the same book does NOT retire a fresh measurement', async ({
     page,
   }) => {

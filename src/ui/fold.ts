@@ -45,6 +45,8 @@ interface PanelState {
   decoded: Awaited<ReturnType<typeof decodeAnswer>> | null;
   busy: boolean;
   retired: string | null;
+  /** Monotonic identity for the exact shelf/selection run allowed to finish. */
+  generation: number;
 }
 
 const state: PanelState = {
@@ -55,6 +57,7 @@ const state: PanelState = {
   decoded: null,
   busy: false,
   retired: null,
+  generation: 0,
 };
 
 /**
@@ -66,6 +69,7 @@ const state: PanelState = {
  * silently snapping back to step 0.
  */
 export function resetFold(reason?: string): void {
+  state.generation += 1;
   // Cleared here too: `advance` returns early while `busy`, so a throw during a
   // fold would otherwise leave every control dead with no reachable way out.
   state.busy = false;
@@ -397,9 +401,10 @@ function mechanismDisclosure(): HTMLElement {
     el(
       'p',
       {},
-      `Every term with b_i = 0 contributes the zero polynomial. The single term with b_i = 1 ` +
-        `contributes R_index. So the sum IS the record — arithmetic did the selecting, and the ` +
-        `server never had to know which term survived.`
+      `Each encrypted term decrypts to R_i · b_i: zero for b_i = 0 and R_index for the single ` +
+        `b_i = 1. The server's sum remains a ciphertext; the client decrypts that encrypted result ` +
+        `to recover the record within the valid noise margin. Arithmetic did the selecting without ` +
+        `telling the server which term survived.`
     ),
     el(
       'p',
@@ -439,6 +444,7 @@ function bind(root: HTMLElement, lab: Lab): void {
 
 async function advance(root: HTMLElement, lab: Lab, count: number): Promise<void> {
   if (state.busy || state.finished) return;
+  const generation = state.generation;
   const s = lab.snapshot();
   const query = state.query as PirQuery;
   const answer = state.answer as AnswerState;
@@ -466,7 +472,11 @@ async function advance(root: HTMLElement, lab: Lab, count: number): Promise<void
   if (state.finished) {
     redraw(root, lab);
     await nextFrame();
-    state.decoded = await decodeAnswer(s.params, s.sk, current, s.recordBytes, expected);
+    const decoded = await decodeAnswer(s.params, s.sk, current, s.recordBytes, expected);
+    // Selection, shelf, modulus, record-size, seed and reset changes all retire
+    // the captured run. Never attach its bytes to the newer live snapshot.
+    if (generation !== state.generation) return;
+    state.decoded = decoded;
   }
   redraw(root, lab);
 }
