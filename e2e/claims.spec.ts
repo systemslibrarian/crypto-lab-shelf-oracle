@@ -899,7 +899,7 @@ test.describe('verdict retirement', () => {
     const oldTitle = await page.locator('#panel-shelf .shelf-item').first().innerText();
     await openTab(page, /Homomorphic Selection/, '#panel-fold');
     await page.getByRole('button', { name: 'Fold the rest' }).click();
-    await expect(page.locator('#panel-fold [data-role="final"]')).toContainText('Decoding');
+    await expect(page.locator('#panel-fold').getByText('Decoding…', { exact: true })).toBeVisible();
 
     await openTab(page, /The Shelf/, '#panel-shelf');
     await page.locator('#panel-shelf .shelf-item').nth(1).click();
