@@ -873,6 +873,60 @@ test.describe('verdict retirement', () => {
     );
   });
 
+  test('a retired retrieval cannot mix old bytes with a newly selected title', async ({ page }) => {
+    // The companion of the fold test below, for the panel the finding was
+    // actually observed in. `runOutput` pairs the decoded bytes it holds with
+    // `s.entries[s.selectedIndex]` read live, so a completion that lands after
+    // the selection moved used to print "Retrieved position <new>: <new title>"
+    // and "tag intact" above the OLD record's text. Every guard in `run` was
+    // removable with the whole suite still green before this.
+    await boot(page);
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+
+    // Hold the FIRST digest after this point — the integrity tag of the run
+    // started next — until the selection has already moved underneath it.
+    await page.evaluate(() => {
+      const subtle = crypto.subtle;
+      const original = subtle.digest.bind(subtle);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let delayed = false;
+      Object.defineProperty(subtle, 'digest', {
+        configurable: true,
+        value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+          if (!delayed) {
+            delayed = true;
+            await gate;
+          }
+          return original(...args);
+        },
+      });
+      (window as typeof window & { releaseOldDigest?: () => void }).releaseOldDigest = release;
+    });
+
+    await page.getByRole('button', { name: 'Retrieve at these settings' }).click();
+    await expect(page.locator('#panel-noise [data-role="out"]')).toContainText('Encrypting, folding, decoding');
+
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.locator('#panel-shelf .shelf-item').nth(5).click();
+    await page.evaluate(() => {
+      (window as typeof window & { releaseOldDigest?: () => void }).releaseOldDigest?.();
+    });
+
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+    const out = page.locator('#panel-noise [data-role="out"]');
+    await expect(out).toContainText('Result retired');
+    await expect(out).toContainText('the selected shelf position changed to 5');
+    // And it says a RUN was discarded, not a verdict: there was never a verdict.
+    await expect(out).toContainText('the retrieval already running was discarded');
+    // No pass verdict, and no decoded record body, because neither belongs to
+    // the selection now on screen.
+    await expect(out.locator('.verdict-pass')).toHaveCount(0);
+    await expect(out.locator('.code')).toHaveCount(0);
+  });
+
   test('a retired fold completion cannot mix old bytes with a newly selected title', async ({ page }) => {
     await boot(page);
     await page.evaluate(() => {

@@ -64,6 +64,8 @@ interface PanelState {
   tripFailure: Failure | null;
   /** Why the last retrieval was thrown away, or null if none was. */
   retired: string | null;
+  /** True when what was retired was a retrieval still in flight, not a result. */
+  retiredInFlight: boolean;
   /** Monotonic identity for the exact settings/selection allowed to finish. */
   generation: number;
 }
@@ -75,6 +77,7 @@ const state: PanelState = {
   runFailure: null,
   tripFailure: null,
   retired: null,
+  retiredInFlight: false,
   generation: 0,
 };
 
@@ -92,7 +95,15 @@ export function resetNoise(reason?: string): void {
   // left to guard on, so without it a SECOND parameter change would leave the
   // first change's reason on screen — a retirement notice naming the wrong cause
   // is worse than none.
-  if (state.decoded || state.runFailure || state.retired) state.retired = reason ?? null;
+  // `state.running` is in here for the same reason the rest are: a reader who
+  // pressed Retrieve and watched "Encrypting, folding, decoding…" then changed
+  // the selection used to be left with "Not run yet", which is the one reading
+  // this panel is built to prevent. The run was discarded, and that is worth a
+  // sentence even though it never produced a verdict to discard.
+  if (state.decoded || state.runFailure || state.retired || state.running) {
+    state.retired = reason ?? null;
+    state.retiredInFlight = !state.decoded && !state.runFailure;
+  }
   state.decoded = null;
   state.text = '';
   state.runFailure = null;
@@ -240,8 +251,12 @@ function runOutput(lab: Lab): HTMLElement {
     return state.retired
       ? verdict('info', [
           el('strong', {}, 'Result retired: '),
-          `${state.retired}. A noise budget belongs to one exact parameter set, so the previous ` +
-            `verdict was discarded rather than left beside settings it was not measured under.`,
+          `${state.retired}. A noise budget belongs to one exact parameter set, so ` +
+            (state.retiredInFlight
+              ? `the retrieval already running was discarded rather than reported against settings ` +
+                `it was not measured under.`
+              : `the previous verdict was discarded rather than left beside settings it was not ` +
+                `measured under.`),
         ])
       : el(
           'p',
@@ -526,6 +541,7 @@ async function run(root: HTMLElement, lab: Lab): Promise<void> {
   state.running = true;
   state.runFailure = null;
   state.retired = null;
+  state.retiredInFlight = false;
   redraw(root, lab);
   await nextFrame();
 
