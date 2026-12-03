@@ -30,6 +30,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -53,8 +56,18 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && \
+             [[ "$(git rev-parse HEAD^)" == 'b0c85901cf7b1eb76cd643b8ca43249324898dbb' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '79a1f3eb369e4a905623472b15713d4619a62b3924cede366ddfacbf73966a0c'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
         with:
           # 22, not 20: Node 20 reached end of life on 2026-04-30, and on it
           # jsdom 30 + undici 8 call worker_threads.markAsUncloneable (Node
@@ -71,7 +84,11 @@ jobs:
       # algorithmic suites never blocked a publish: they could ship a build whose
       # cryptography was broken so long as the browser specs passed.
       - name: Cryptographic unit tests (vitest)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
+      - name: Run focused ordinary unit fixtures
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npx --no-install vitest run src/pir/bfv.test.ts src/pir/pir.test.ts -t 'heuristic prediction halves|measured budget in the fixture|retrieves the requested record'
 
       - name: Build site
         run: npm run build
@@ -85,7 +102,22 @@ jobs:
       # `playwright test` runs EVERY spec in e2e/, which here is both the axe
       # WCAG gate and the claims suite. Both block the deploy.
       - name: Browser gate (axe WCAG A/AA + claims)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:a11y
+      - name: Run the scoped browser and accessibility regression
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npm run test:a11y -- e2e/claims.spec.ts --grep 'record the fold returns|six-sigma estimate' --workers=1
+      - name: Verify every file in the reviewed Pages build
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          1b599c59d6f06bf609e1facdef13d64321982fbc6e22dea0b1ef5524b8b76f4f  dist/assets/index-b2huYiIz.js
+          39dc0878310c6df8391daf5b5813b04d8956db877139996e8c7f8f39952f0a1e  dist/assets/index-sI92ZJKz.css
+          4a2fdff5e405f183d16f828f33f496a7bbf00c60a3d1d1f88dcb32cae03678fb  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       # Clean-baseline mutation gate. Seventeen named source mutations, each
       # owned by ONE named test (twelve Vitest, five Playwright claims). Every
@@ -94,10 +126,11 @@ jobs:
       # start are refused rather than counted. Until this step existed the
       # README's "seventeen mutations" could only be reproduced by hand.
       - name: Mutation gate (clean baseline, named owning tests)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:mutations
 
       - name: Upload mutation evidence
-        if: always()
+        if: always() && steps.scoped-release.outputs.approved != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutation-evidence

@@ -283,7 +283,7 @@ function runOutput(lab: Lab): HTMLElement {
     el('code', { class: 'code' }, state.text || '(no printable text)'),
     kv([
       ['Measured budget', `${d.budgetBits.toFixed(2)} bits`],
-      ['Six-sigma prediction', `${predictedBudgetBits(s.params, s.shelfSize).toFixed(2)} bits`],
+      ['Six-sigma estimate', `${predictedBudgetBits(s.params, s.shelfSize).toFixed(2)} bits`],
       ['Coefficients out of range', `${d.outOfRange} of ${s.params.coeffsUsed}`],
       ['Integrity tag', d.tagOk ? 'matches' : 'does not match'],
     ]),

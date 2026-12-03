@@ -203,17 +203,18 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
           'Heuristic prediction',
           answer.folded === 0
             ? '—'
-            : `${predictedBudgetBits(s.params, answer.folded).toFixed(2)} bits (six-sigma bound)`,
+            : `${predictedBudgetBits(s.params, answer.folded).toFixed(2)} bits (six-sigma estimate)`,
         ],
         ['Budget history', state.history.length ? state.history.map((b) => b.toFixed(1)).join(' → ') : '—'],
       ]),
       el(
         'p',
         { class: 'inline-note' },
-        `Measured, not modelled: the running ciphertext is decrypted with the secret key and ` +
-          `compared against what it ought to hold. A real client could not do this — it does not ` +
-          `know the record it is asking for. The prediction beside it is the six-sigma bound from ` +
-          `the parameters alone, and it never uses a ciphertext.`
+        `The classroom measurement compares the running ciphertext's residual under the secret key ` +
+          `with an independently known plaintext. In a real retrieval the client does not already have ` +
+          `that record. The six-sigma estimate uses the parameters and fold count, with independent ` +
+          `products and uniform record nibbles as modeling assumptions. Check the decoded record and ` +
+          `its tag for the result of this run.`
       ),
       traceTable(lab, current, expected),
     ])

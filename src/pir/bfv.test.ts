@@ -143,7 +143,7 @@ describe('BFV over R_q', () => {
   });
 
   it('the heuristic prediction halves its budget every four-fold shelf growth', () => {
-    // `predictedBudgetBits` is a six-sigma bound on the noise of a PIR answer,
+    // `predictedBudgetBits` models a six-sigma allowance for the noise in a PIR answer,
     // and the page draws it beside the measured value. Its SHAPE is what makes
     // it worth drawing: the noise grows as sqrt(N), so every four-fold growth in
     // the shelf costs exactly one bit of budget. That relationship is checked

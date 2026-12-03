@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -64,7 +65,12 @@ test.describe('the page tells the truth about what it retrieved', () => {
     expect(shelfText.length).toBeGreaterThan(60);
 
     await openTab(page, /Homomorphic Selection/, '#panel-fold');
+    await page.getByRole('button', { name: 'Fold one record' }).click();
+    await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText('1 of 64');
+    await expect(page.locator('#panel-fold')).toContainText('8.49 bits (six-sigma estimate)');
+    await expect(page.locator('#panel-fold')).toContainText('independent products and uniform record nibbles');
     await page.getByRole('button', { name: 'Fold the rest' }).click();
+    await expect(page.locator('#panel-fold')).toContainText('5.49 bits (six-sigma estimate)');
     await expect(page.locator('#panel-fold [data-role="final"] .verdict')).toBeVisible();
     const retrieved = (
       await page.locator('#panel-fold [data-role="final"] .code').innerText()
@@ -74,6 +80,11 @@ test.describe('the page tells the truth about what it retrieved', () => {
     await expect(page.locator('#panel-fold [data-role="final"] .verdict-pass')).toContainText(
       'Integrity tag intact'
     );
+    const accessibility = await new AxeBuilder({ page })
+      .include('#panel-fold')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
   });
 
   test('CROSS-CHECK: the fold and the exhaustion panel agree on the budget ceiling', async ({
@@ -713,7 +724,7 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
     );
   });
 
-  test('the six-sigma prediction is below the measured budget, as a bound must be', async ({
+  test('the six-sigma estimate is below the measured budget in this example', async ({
     page,
   }) => {
     await boot(page);
@@ -728,7 +739,7 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
     );
     const predicted = parseFloat(
       await page
-        .locator('#panel-noise dt', { hasText: 'Six-sigma prediction' })
+        .locator('#panel-noise dt', { hasText: 'Six-sigma estimate' })
         .locator('xpath=following-sibling::dd[1]')
         .innerText()
     );

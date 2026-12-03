@@ -172,11 +172,11 @@ describe('single-server RLWE PIR', () => {
     }
   });
 
-  it('the heuristic prediction is a bound the measurement respects', async () => {
+  it('the six-sigma estimate is below the measured budget in the fixture', async () => {
     // §4.1b: an independent re-derivation, not a recomputation of the same
     // expression. `predictedBudgetBits` derives the budget from N, coeffsUsed, t
     // and eta with no ciphertext in sight; the measurement decrypts a real
-    // answer. A six-sigma bound must be pessimistic — below the measurement —
+    // answer. The six-sigma estimate is below the measurement in this fixture
     // and close enough to be worth printing.
     const rng = Rng.fromSeed('pir-prediction');
     const sk = keyGen(P, rng);
