@@ -489,6 +489,30 @@ test.describe('stateful preprocessing PIR executes the claims it prints', () => 
     expect(await valueAfter(page, '#panel-stateful', 'Local route')).toBe('cached-cover');
   });
 
+  test('stateful request-window diagnostics count parsed replies without another retrieval', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 910 });
+    await boot(page);
+    await openTab(page, /Stateful PIR/, '#panel-stateful');
+    const panel = '#panel-stateful';
+    await page.locator('#panel-stateful [data-role="stateful-setup"]').click();
+    const query = page.locator('#panel-stateful [data-role="stateful-query"]');
+    for (let attempt = 1; attempt <= 34; attempt += 1) {
+      await query.click();
+      await expect(valueLocator(page, panel, 'Requests committed')).toHaveText(String(attempt));
+    }
+    await expect(valueLocator(page, panel, 'Window slots used')).toHaveText('33 of 33');
+    await expect(valueLocator(page, panel, 'Post-window diagnostic requests')).toHaveText('1');
+    await expect(valueLocator(page, panel, 'Responses parsed')).toHaveText('34');
+    await expect(valueLocator(page, panel, 'Unique effective targets spent')).toHaveText('33');
+    await expect(page.locator('#panel-stateful [data-role="stateful-result"]')).toContainText('WINDOW_EXHAUSTED');
+    await expect(page.locator('#panel-stateful')).toContainText('no record was returned');
+    const accessibility = await new AxeBuilder({ page })
+      .include('#panel-stateful [data-role="stateful-state-metrics"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
+
   test('FAILURE EVIDENCE: a retained non-target update corrupts stale recovery before detection, then rebuilds', async ({
     page,
   }) => {

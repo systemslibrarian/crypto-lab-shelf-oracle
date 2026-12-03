@@ -247,8 +247,8 @@ function guessVerdict(query: PirQuery): HTMLElement {
         ]
       : [
           el('strong', {}, `You guessed ${state.guess}. The 1 was at ${truth}. `),
-          `Nothing in the bytes told you, because nothing in the bytes can: under RLWE, Enc(0) and ` +
-            `Enc(1) are indistinguishable without the secret key.`,
+          `This guess is one observation. The privacy argument relies on computational indistinguishability ` +
+            `under the Ring-LWE assumption for the specified encryption model.`,
         ]
   );
 }
@@ -278,8 +278,8 @@ function trialOutput(): HTMLElement {
   return el('div', {}, [
     verdict('pass', [
       el('strong', {}, `Fresh randomness: ${fresh}/${trials} correct (${freshPct}%). `),
-      `Chance is ${(100 / TRIAL_SHELF).toFixed(1)}%. This finite teaching experiment found no ` +
-        `advantage at these parameters; the privacy claim itself remains assumption-based.`,
+      `Chance is ${(100 / TRIAL_SHELF).toFixed(1)}%. This count describes one experiment with this ` +
+        `method and the displayed teaching parameters. The privacy argument depends on the Ring-LWE assumption.`,
     ]),
     verdict('alarm', [
       el('strong', {}, `Reused randomness: ${reused}/${trials} correct (${reusedPct}%). `),
