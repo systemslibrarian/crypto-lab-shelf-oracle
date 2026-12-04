@@ -604,6 +604,13 @@ test.describe('stateful preprocessing PIR executes the claims it prints', () => 
     expect(bound).toContain('selected independently of the secret PRF coordinates');
 
     const rows = page.locator('#panel-stateful [data-role="stateful-cost-table"] tbody tr');
+    await expect(page.locator('#panel-stateful [data-role="stateful-cost-table"]'))
+      .toContainText('In-window requests');
+    await expect(page.locator('#panel-stateful'))
+      .toContainText('1512.97 bytes per committed in-window request');
+    await expect(page.locator('#panel-stateful'))
+      .toContainText('does not tell you the cost per successful retrieval');
+
     await expect(rows).toHaveCount(3);
     for (const [rowIndex, queryCount] of [1, 2, 33].entries()) {
       const cells = rows.nth(rowIndex).locator('td');

@@ -610,10 +610,10 @@ function costOutput(metrics: ReturnType<typeof pianoStateMetrics> | null): HTMLE
     el(
       'caption',
       {},
-      `Communication accounting, not a timing benchmark. At query 2, setup plus fixed online messages becomes smaller than downloading all ${PIANO_DATABASE_RECORDS} records each time.`
+      `Communication accounting for one in-window request per lookup. At request 2, setup plus fixed online messages uses fewer bytes than downloading all ${PIANO_DATABASE_RECORDS} records for each lookup.`
     ),
     el('thead', {}, el('tr', {}, [
-      el('th', { class: 'num' }, 'Queries'),
+      el('th', { class: 'num' }, 'In-window requests'),
       el('th', { class: 'num' }, 'Setup stream'),
       el('th', { class: 'num' }, 'Online wire'),
       el('th', { class: 'num' }, 'Total'),
@@ -627,7 +627,7 @@ function costOutput(metrics: ReturnType<typeof pianoStateMetrics> | null): HTMLE
     scroller('Executed preprocessing and online costs', executed),
     el('h4', {}, 'One setup epoch, by operation type'),
     setupBreakdown,
-    el('h4', {}, 'Repeated-query communication crossover'),
+    el('h4', {}, 'Repeated-request communication crossover'),
     scroller('Piano-style setup amortization against full database download', crossover),
     el(
       'p',
@@ -636,7 +636,7 @@ function costOutput(metrics: ReturnType<typeof pianoStateMetrics> | null): HTMLE
         `${(PIANO_SETUP_COSTS.streamedDatabaseBytes / PIANO_QUERY_WINDOW).toFixed(2)} bytes per request; ` +
         `adding ${PIANO_QUERY_BYTES + PIANO_RESPONSE_BYTES} online bytes gives ` +
         `${((PIANO_SETUP_COSTS.streamedDatabaseBytes / PIANO_QUERY_WINDOW) + PIANO_QUERY_BYTES + PIANO_RESPONSE_BYTES).toFixed(2)} ` +
-        `bytes per application query. Cached repeats still spend a real unique effective target and a window slot.`
+        `bytes per committed in-window request at that window size. A request that returns no record still incurs its traffic. This figure does not tell you the cost per successful retrieval. Cached repeats sent successfully inside the window still consume a window slot.`
     ),
     el(
       'p',
