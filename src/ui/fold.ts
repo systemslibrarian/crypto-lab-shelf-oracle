@@ -102,9 +102,10 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
       el(
         'p',
         { class: 'lede' },
-        `The server multiplies every record by its encrypted selection bit and adds the results. ` +
-          `It cannot see which bit is the 1, so it has no choice but to do the work for all ` +
-          `${s.shelfSize} — and that is exactly why the answer reveals nothing. Step it.`
+        `In this direct route the server scans all ${s.shelfSize} records, multiplying each one ` +
+          `by its encrypted selector and adding the results. The client decrypts the sum. ` +
+          `Index privacy relies on the encrypted selectors and the stated security model. ` +
+          `See What It Does Not Hide for traffic the server and observers can still see.`
       ),
       el('div', { class: 'controls' }, [
         el(

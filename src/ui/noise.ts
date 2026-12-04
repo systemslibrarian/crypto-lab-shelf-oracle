@@ -62,6 +62,8 @@ interface PanelState {
   runFailure: Failure | null;
   /** A failure raised by one of the four demonstration buttons. */
   tripFailure: Failure | null;
+  tripRunning: boolean;
+  tripGeneration: number;
   /** Why the last retrieval was thrown away, or null if none was. */
   retired: string | null;
   /** True when what was retired was a retrieval still in flight, not a result. */
@@ -76,6 +78,8 @@ const state: PanelState = {
   running: false,
   runFailure: null,
   tripFailure: null,
+  tripRunning: false,
+  tripGeneration: 0,
   retired: null,
   retiredInFlight: false,
   generation: 0,
@@ -89,6 +93,12 @@ const state: PanelState = {
  * most misleading thing this page could do, so it is discarded — and the reason
  * is printed, because a silently empty panel reads as "not run yet".
  */
+function clearTrip(): void {
+  state.tripGeneration += 1;
+  state.tripFailure = null;
+  state.tripRunning = false;
+}
+
 export function resetNoise(reason?: string): void {
   state.generation += 1;
   // `|| state.retired` matters: after the first retirement there is no result
@@ -107,7 +117,7 @@ export function resetNoise(reason?: string): void {
   state.decoded = null;
   state.text = '';
   state.runFailure = null;
-  state.tripFailure = null;
+  clearTrip();
   state.running = false;
 }
 
@@ -401,7 +411,9 @@ function failureLab(): HTMLElement {
     el(
       'div',
       { 'data-role': 'trip-out' },
-      state.tripFailure
+      state.tripRunning
+        ? el('p', { class: 'status-line' }, 'Running the small-modulus diagnostic…')
+        : state.tripFailure
         ? verdict('fail', [
             el('span', { class: 'fail-code' }, state.tripFailure.code),
             ' — ',
@@ -458,7 +470,7 @@ function bind(root: HTMLElement, lab: Lab): void {
   });
 
   root.querySelector<HTMLButtonElement>('[data-role="trip-clear"]')?.addEventListener('click', () => {
-    state.tripFailure = null;
+    clearTrip();
     redraw(root, lab);
   });
   root.querySelector<HTMLButtonElement>('[data-role="trip-dim"]')?.addEventListener('click', () => {
@@ -490,6 +502,7 @@ function bind(root: HTMLElement, lab: Lab): void {
 }
 
 function trip(root: HTMLElement, lab: Lab, fn: () => void): void {
+  clearTrip();
   try {
     fn();
     state.tripFailure = {
@@ -510,27 +523,41 @@ function trip(root: HTMLElement, lab: Lab, fn: () => void): void {
  * and a private shelf encoding, and report what came back.
  */
 async function tripNoise(root: HTMLElement, lab: Lab): Promise<void> {
+  clearTrip();
+  const generation = state.tripGeneration;
   const s = lab.snapshot();
-  const tiny = makeParams(MODULI[0].q, s.recordBytes);
-  const rng = Rng.fromEntropy();
-  const sk = keyGen(tiny, rng);
-  const plaintexts = shelfToPlaintexts(s.records as Uint8Array[], tiny);
-  const query = buildQuery(tiny, sk, s.selectedIndex, s.shelfSize, rng);
-  const answer = serverAnswer(tiny, plaintexts, query.ciphertexts);
-  const decoded = await decodeAnswer(
-    tiny,
-    sk,
-    answer,
-    s.recordBytes,
-    bytesToCoefficients(s.records[s.selectedIndex], tiny.n)
-  );
-  state.tripFailure = decoded.failure
-    ? { code: decoded.failure.code, detail: decoded.failure.detail }
-    : {
-        code: 'no failure',
-        detail: `the ${MODULI[0].label} modulus carried a ${s.shelfSize}-record answer after all — ` +
-          `budget ${decoded.budgetBits.toFixed(2)} bits.`,
-      };
+  state.tripRunning = true;
+  redraw(root, lab);
+  let result: Failure;
+  try {
+    const tiny = makeParams(MODULI[0].q, s.recordBytes);
+    const rng = Rng.fromEntropy();
+    const sk = keyGen(tiny, rng);
+    const plaintexts = shelfToPlaintexts(s.records as Uint8Array[], tiny);
+    const query = buildQuery(tiny, sk, s.selectedIndex, s.shelfSize, rng);
+    const answer = serverAnswer(tiny, plaintexts, query.ciphertexts);
+    const decoded = await decodeAnswer(
+      tiny,
+      sk,
+      answer,
+      s.recordBytes,
+      bytesToCoefficients(s.records[s.selectedIndex], tiny.n)
+    );
+    result = decoded.failure
+      ? { code: decoded.failure.code, detail: decoded.failure.detail }
+      : {
+          code: 'no failure',
+          detail: `the ${MODULI[0].label} modulus carried a ${s.shelfSize}-record answer after all — ` +
+            `budget ${decoded.budgetBits.toFixed(2)} bits.`,
+        };
+  } catch (e) {
+    result = isPirError(e)
+      ? { code: e.code, detail: e.detail }
+      : { code: 'UNEXPECTED', detail: String(e) };
+  }
+  if (generation !== state.tripGeneration) return;
+  state.tripRunning = false;
+  state.tripFailure = result;
   redraw(root, lab);
 }
 

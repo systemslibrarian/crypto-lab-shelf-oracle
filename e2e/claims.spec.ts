@@ -1238,6 +1238,43 @@ test.describe('the page does not fight the reader', () => {
     await expect(page.locator('#panel-noise [data-role="out"] .fail-code')).toHaveCount(0);
   });
 
+  test('clear retires a small-modulus diagnostic that has not finished', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+    await page.evaluate(() => {
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      let release!: () => void;
+      let completed!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const done = new Promise<void>((resolve) => { completed = resolve; });
+      Object.defineProperty(crypto.subtle, 'digest', {
+        configurable: true,
+        value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+          await gate;
+          try {
+            return await digest(...args);
+          } finally {
+            completed();
+          }
+        },
+      });
+      Object.assign(window, { finishShelfDiagnostic: async () => { release(); await done; } });
+    });
+
+    const panel = page.locator('#panel-noise');
+    const output = panel.locator('[data-role="trip-out"]');
+    await panel.getByRole('button', { name: 'Trip NOISE_BUDGET_EXHAUSTED' }).click();
+    await panel.getByRole('button', { name: 'Clear', exact: true }).click();
+    await page.evaluate(async () => {
+      const finish = (window as Window & { finishShelfDiagnostic?: () => Promise<void> }).finishShelfDiagnostic;
+      if (!finish) throw new Error('Diagnostic gate was not initialized');
+      await finish();
+      await new Promise(requestAnimationFrame);
+    });
+    await expect(output).toContainText('No failure raised');
+    await expect(output.locator('.fail-code')).toHaveCount(0);
+  });
+
   test('a second parameter change updates the retirement reason, not just the first', async ({
     page,
   }) => {
