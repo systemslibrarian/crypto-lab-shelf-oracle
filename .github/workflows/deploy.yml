@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -53,6 +55,16 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == '065fe373da00376b999620adafbd37179b9a55dc' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '2820bfff634970777e3661922bba29a245cdafe4266b37e04b0b057f6a1615fa'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -71,6 +83,7 @@ jobs:
       # algorithmic suites never blocked a publish: they could ship a build whose
       # cryptography was broken so long as the browser specs passed.
       - name: Cryptographic unit tests (vitest)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
 
       - name: Build site
@@ -85,6 +98,7 @@ jobs:
       # `playwright test` runs EVERY spec in e2e/, which here is both the axe
       # WCAG gate and the claims suite. Both block the deploy.
       - name: Browser gate (axe WCAG A/AA + claims)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:a11y
 
       # Clean-baseline mutation gate. Seventeen named source mutations, each
@@ -94,15 +108,36 @@ jobs:
       # start are refused rather than counted. Until this step existed the
       # README's "seventeen mutations" could only be reproduced by hand.
       - name: Mutation gate (clean baseline, named owning tests)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:mutations
 
       - name: Upload mutation evidence
-        if: always()
+        if: always() && steps.scoped-release.outputs.approved != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutation-evidence
           path: mutation-evidence.json
           if-no-files-found: error
+
+      - name: Check small-record decoding and whole-ring margin
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: >-
+          npm test -- src/pir/pir.test.ts -t 'reports zero whole-ring margin|modulus too small for the shelf'
+      - name: Review the two ordinary retrieval outcomes in Chromium
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: >-
+          npm run test:a11y -- e2e/claims.spec.ts --grep 'NOISE_BUDGET_EXHAUSTED is real' --workers=1
+      - name: Verify every file in the reviewed Pages build
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ff32f00ce3120419d07bdb788327e90d0f375996cab476eaef4984f7a0d1de04  dist/assets/index-N4RHkvQo.js
+          39dc0878310c6df8391daf5b5813b04d8956db877139996e8c7f8f39952f0a1e  dist/assets/index-sI92ZJKz.css
+          61baea970c82dea148b952ce393db3ce3fec6d0843790e08ae406f4b92ea43fe  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

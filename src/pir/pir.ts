@@ -226,13 +226,13 @@ export function partialMessage(
 }
 
 export interface DecodedAnswer {
-  /** The record bytes as decoded. Garbage if the budget ran out. */
+  /** The record bytes as decoded, retained even when a check flags the response. */
   readonly bytes: Uint8Array;
   /** Coefficients that came back outside [0, 16) — impossible for a real record. */
   readonly outOfRange: number;
   /** Whether the record's own SHA-256 tag checks out. */
   readonly tagOk: boolean;
-  /** Measured invariant noise budget of the answer, in bits. */
+  /** Measured whole-ring rounding margin of the answer, in bits. */
   readonly budgetBits: number;
   /** Non-null when the answer is not trustworthy. */
   readonly failure: PirError | null;

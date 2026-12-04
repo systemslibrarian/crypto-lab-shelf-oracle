@@ -668,6 +668,8 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
     // And the page names the cause it actually detected, not a generic message.
     const verdictText = await page.locator('#panel-noise [data-role="out"] .verdict-fail').innerText();
     expect(verdictText).toMatch(/integrity tag broken/);
+    expect(verdictText).toContain('the teaching decoder flagged this response');
+    await expect(page.locator('#panel-noise')).toContainText('an unused coefficient can be wrong even when the record bytes match');
     await expect(
       page.locator('#panel-noise dt', { hasText: 'Integrity tag' }).locator('xpath=following-sibling::dd[1]')
     ).toHaveText('does not match');
@@ -684,6 +686,9 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
       .innerText();
     expect(Number.isFinite(Number(outOfRange.split(' ')[0]))).toBe(true);
     expect(Number(outOfRange.split(' ')[0])).toBeGreaterThanOrEqual(0);
+    const scan = await new AxeBuilder({ page }).include('#panel-noise [data-role="out"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(scan.violations).toEqual([]);
   });
 
   test('DIM_MISMATCH names both lengths, and they match the shelf on screen', async ({ page }) => {

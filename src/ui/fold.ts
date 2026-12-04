@@ -269,7 +269,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
     root,
     state.decoded
       ? state.decoded.failure
-        ? `${state.decoded.failure.code}. The answer decrypted and is wrong.`
+        ? `${state.decoded.failure.code}. The teaching decoder flagged the response.`
         : `Retrieved position ${s.selectedIndex}: ${s.entries[s.selectedIndex].title}. ` +
           `${measured.toFixed(2)} bits of noise budget left.`
       : `${answer.folded} of ${s.shelfSize} records folded in. ` +

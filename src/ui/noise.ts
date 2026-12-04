@@ -122,10 +122,10 @@ export function renderNoise(root: HTMLElement, lab: Lab): void {
       el(
         'p',
         { class: 'lede' },
-        `Every record the server folds in adds its own encryption error to the answer, whether or ` +
-          `not that record was the one you wanted. Longer shelf, bigger records, or a smaller ` +
-          `modulus — all three walk the budget down to zero, and at zero the answer decrypts to ` +
-          `nonsense that looks exactly like a record until you check it.`
+        `Each folded record can contribute noise, including a record multiplied by an encrypted zero. ` +
+          `A longer shelf, larger records, or a smaller modulus can shrink the decoding margin. ` +
+          `At zero the diagnostic no longer guarantees correct rounding throughout the ring. The decoded ` +
+          `record must still be checked: an unused coefficient can be wrong even when the record bytes match.`
       ),
       el('div', { class: 'controls' }, [
         el('div', { class: 'field' }, [
@@ -230,7 +230,7 @@ function noiseHeadline(index: number, atOrBelowCeiling: boolean): string {
   if (state.running) return `${params} Running a retrieval.`;
   if (state.decoded) {
     return state.decoded.failure
-      ? `${params} ${state.decoded.failure.code}: the answer came back and is wrong.`
+      ? `${params} ${state.decoded.failure.code}: the teaching decoder flagged this response.`
       : `${params} Retrieved position ${index} with ` +
         `${state.decoded.budgetBits.toFixed(2)} bits of budget left.`;
   }
@@ -271,7 +271,7 @@ function runOutput(lab: Lab): HTMLElement {
     d.failure
       ? verdict('fail', [
           el('span', { class: 'fail-code' }, d.failure.code),
-          ' — the answer came back, and it is wrong. ',
+          ' — the teaching decoder flagged this response. ',
           `Budget ${d.budgetBits.toFixed(2)} bits, ${d.outOfRange} coefficient(s) outside the ` +
             `encodable range, integrity tag ${d.tagOk ? 'intact' : 'broken'}.`,
         ])
@@ -294,10 +294,10 @@ function runOutput(lab: Lab): HTMLElement {
         `ground-truth budget diagnostic is not, because it needs the client's secret key AND the ` +
         `independently known teaching record. A real PIR client owns its decryption key but does ` +
         `not already have the requested record. Note how unequal the two client-side ` +
-        `checks are: just past the ceiling most coefficients still decode correctly and the few ` +
-        `that drift land on other legal nibbles, so the out-of-range count is often ZERO while the ` +
-        `record is already wrong. The tag is what notices. That is why a PIR deployment sizes its ` +
-        `parameters in advance and does not discover exhaustion at runtime.`
+        `checks are: a coefficient can drift to another legal nibble, so the out-of-range count ` +
+        `can be zero even when a changed payload fails the tag check. The unkeyed tag checks the ` +
+        `decoded bytes for accidental corruption. A deployment chooses parameters for its expected ` +
+        `workload and needs separate evidence to authenticate answers from an untrusted server.`
     ),
   ]);
 }
@@ -360,10 +360,9 @@ function failureLab(): HTMLElement {
       { class: 'lede' },
       `Four codes, each raised by real code on a real input — and they divide in two. Three are ` +
         `REFUSALS: the protocol stops before it can produce an answer at all. The fourth, ` +
-        `NOISE_BUDGET_EXHAUSTED, is a REPORT, and deliberately so — nothing can stop it, because ` +
-        `the ciphertext decrypts perfectly well and simply yields the wrong bytes. The whole ` +
-        `point is that a PIR answer which is quietly wrong looks exactly like one that is quietly ` +
-        `right, since the client cannot see the database. Naming it is all anyone can do.`
+        `NOISE_BUDGET_EXHAUSTED, is a REPORT after decoding. It flags a nonpositive measured margin, ` +
+        `an out-of-range decoded coefficient in the record, or a failed record tag. These checks answer ` +
+        `different questions. This example does not authenticate the answer or establish database freshness.`
     ),
     el(
       'ul',
@@ -433,7 +432,7 @@ function failureLab(): HTMLElement {
 
 const FAILURE_BLURB: Record<string, string> = {
   NOISE_BUDGET_EXHAUSTED:
-    'the accumulated error passed the decryption ceiling; the answer decrypts, to garbage.',
+    'the decoded response failed a classroom check or the whole-ring rounding margin reached zero.',
   DIM_MISMATCH:
     'the query is not the same length as the shelf, so it would answer over a prefix or read past ' +
     'the end. Refused before any homomorphic work.',

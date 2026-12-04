@@ -178,8 +178,9 @@ export function invariantNoise(
 /**
  * The remaining noise budget in bits: -log2(2 * ||v||_inf).
  *
- * Zero means the next coefficient to drift decodes to the wrong value. Clamped
- * at zero from below and at the modulus ceiling from above.
+ * Zero means the strict rounding guarantee no longer holds for the full ring.
+ * Unused coefficients can lose that guarantee without changing record bytes.
+ * Clamped at zero and at the modulus ceiling.
  */
 export function noiseBudgetBits(
   p: PirParams,

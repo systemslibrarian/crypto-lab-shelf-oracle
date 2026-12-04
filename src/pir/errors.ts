@@ -10,24 +10,19 @@
  * guard in `assertExactArithmetic`. Each of those is a condition the code can
  * detect before it computes anything wrong.
  *
- * REPORTS are returned rather than thrown, because there is nothing to stop.
- * `NOISE_BUDGET_EXHAUSTED` is the important one: the ciphertext decrypts
- * perfectly well and simply yields the wrong bytes, so all anyone can do is
- * measure it and say so. `PARAM_UNSAFE` also reports rather than refuses when it
+ * REPORTS describe a response or assessment after the calculation.
+ * `NOISE_BUDGET_EXHAUSTED` flags a zero whole-ring margin, an invalid decoded
+ * record coefficient, or a failed unkeyed tag. `PARAM_UNSAFE` also reports rather than refuses when it
  * comes from the modulus-bit comparison — the parameters still compute correct
  * answers, but exceed the cited table's ceiling. That does not itself prove
  * insecurity, and refusing would delete the exhibit that shows what the larger
  * modulus buys.
  *
- * Naming them is the whole point either way: a PIR answer that is quietly wrong
- * is indistinguishable from one that is quietly right, because the client cannot
- * see the database.
+ * These diagnostics provide evidence about decoding and the chosen parameters.
+ * Authenticating the server's answer is a separate requirement.
  */
 export type FailureCode =
-  /** The accumulated RLWE noise passed the decryption ceiling. The returned
-   *  ciphertext still decrypts — to garbage. Raised when the measured invariant
-   *  noise budget reaches zero, or when the decoded record fails its own
-   *  integrity tag. */
+  /** The measured rounding margin reached zero or a decoded-record check failed. */
   | 'NOISE_BUDGET_EXHAUSTED'
   /** The encrypted selection vector is not the same length as the database the
    *  server holds. Refused before any homomorphic work, because a shorter query

@@ -5,6 +5,7 @@ import {
   DEFAULT_RECORD_BYTES,
   MODULI,
   defaultParams,
+  delta,
   makeParams,
   type PirParams,
 } from './params';
@@ -269,6 +270,23 @@ describe('the failure codes are reachable and fail closed', () => {
     expect(decoded.failure?.code).toBe('NOISE_BUDGET_EXHAUSTED');
     expect(decoded.tagOk).toBe(false);
     expect(Array.from(decoded.bytes)).not.toEqual(Array.from(shelf[7]));
+  });
+
+  it('reports zero whole-ring margin when an unused coefficient drifts but the record remains intact', async () => {
+    const recordBytes = 128;
+    const p = makeParams(P.q, recordBytes);
+    const expected = await buildRecord('An ordinary classroom record', recordBytes);
+    const plaintext = bytesToCoefficients(expected, p.n);
+    const c0 = Int32Array.from(plaintext, coefficient => coefficient * delta(p));
+    const c1 = new Int32Array(p.n);
+    c0[p.coeffsUsed] = delta(p);
+
+    const decoded = await decodeAnswer(p, { s: new Int8Array(p.n) }, { c0, c1 }, recordBytes, plaintext);
+    expect(decoded.budgetBits).toBe(0);
+    expect(decoded.failure?.code).toBe('NOISE_BUDGET_EXHAUSTED');
+    expect(decoded.tagOk).toBe(true);
+    expect(decoded.outOfRange).toBe(0);
+    expect(decoded.bytes).toEqual(expected);
   });
 
   it('a malformed two-hot query returns the SUM of two records, not either one', async () => {
