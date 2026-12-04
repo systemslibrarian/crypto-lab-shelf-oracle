@@ -252,6 +252,17 @@ test.describe('compressed-query expansion is executed and costed from this imple
     ).trim();
     expect(expandedText).toBe(shelfText);
 
+    const budgetCaption = page.locator('#panel-expand caption', {
+      hasText: 'Teaching noise-budget measurements',
+    });
+    await expect(budgetCaption).toContainText('client’s decryption key and the independently known expected plaintext');
+    await expect(budgetCaption).toContainText('decryptor key without that reference plaintext');
+    const accessibility = await new AxeBuilder({ page })
+      .include('#panel-expand')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+
     const checks = page.locator('#panel-expand details', {
       hasText: 'Independent correctness checks',
     });

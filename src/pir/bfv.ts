@@ -131,11 +131,8 @@ export function decryptRaw(p: PirParams, sk: SecretKey, ct: Ciphertext): Int32Ar
 /**
  * Decrypt and decode: round(t * v / q) mod t, coefficient by coefficient.
  *
- * This is the scale-invariant BFV decoding rather than round(v / Delta). The
- * two differ by a term of order (q mod t) / t, which is under 17 here and
- * therefore invisible in practice — but the scale-invariant form is the one
- * whose error bound is stated in the literature, and using it lets the noise
- * measurement below be SEAL's definition rather than an approximation of it.
+ * This scale-invariant BFV decoding gives a direct comparison with a known intended
+ * coefficient, even when that coefficient differs from the decoded value.
  */
 export function decrypt(p: PirParams, sk: SecretKey, ct: Ciphertext): Int32Array {
   const v = decryptRaw(p, sk, ct);
@@ -154,13 +151,12 @@ export function addCiphertext(p: PirParams, a: Ciphertext, b: Ciphertext): Ciphe
 /**
  * The invariant noise of a ciphertext, given the plaintext it should hold.
  *
- * Microsoft SEAL's definition: v = (t/q) * (c0 + c1*s) - m, reduced to the
- * representative nearest zero modulo t. Decryption is correct exactly while
- * ||v||_inf < 1/2, so this single number is the whole correctness story, and it
- * is a MEASUREMENT — the ciphertext is decrypted and compared against the truth.
+ * Residual v = (t/q) * (c0 + c1*s) - m, reduced to the representative nearest
+ * zero modulo t. A maximum magnitude below 1/2 guarantees correct rounding.
  *
- * Requires the secret key AND the true plaintext, neither of which a real client
- * has for a record it has not yet seen. This is the teacher's instrument.
+ * This teaching diagnostic requires the client's secret key and the expected
+ * plaintext. SEAL's invariant_noise_budget uses the ciphertext and the
+ * decryptor key, without an independently supplied plaintext.
  */
 export function invariantNoise(
   p: PirParams,
@@ -183,8 +179,7 @@ export function invariantNoise(
  * The remaining noise budget in bits: -log2(2 * ||v||_inf).
  *
  * Zero means the next coefficient to drift decodes to the wrong value. Clamped
- * at zero from below (a budget of "-3 bits" is not a smaller number, it is
- * garbage) and at a fresh ciphertext's budget from above.
+ * at zero from below and at the modulus ceiling from above.
  */
 export function noiseBudgetBits(
   p: PirParams,

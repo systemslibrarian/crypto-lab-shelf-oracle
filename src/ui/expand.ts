@@ -292,7 +292,13 @@ function output(): HTMLElement {
   ]);
 
   const noiseTable = el('table', { class: 'data' }, [
-    el('caption', {}, 'Teacher-side invariant-noise measurements. A server cannot make these measurements because it has no secret key.'),
+    el(
+      'caption',
+      {},
+      'Teaching noise-budget measurements use the client’s decryption key and the independently ' +
+        'known expected plaintext. Microsoft SEAL’s invariant-noise-budget routine uses the ' +
+        'ciphertext and the decryptor key without that reference plaintext.'
+    ),
     el('thead', {}, el('tr', {}, [el('th', {}, 'Ciphertext state'), el('th', { class: 'num' }, 'Budget left')])),
     el('tbody', {}, [
       noiseRow('Modulus ceiling', r.noise.ceiling),
