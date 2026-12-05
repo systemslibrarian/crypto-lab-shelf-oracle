@@ -57,6 +57,8 @@ async function openTab(page: Page, name: RegExp, panel: string): Promise<void> {
 test.describe('the page tells the truth about what it retrieved', () => {
   test('CROSS-CHECK: the record the fold returns is the record the shelf shows', async ({ page }) => {
     await boot(page);
+    await expect.soft(page.locator('.cl-hero-desc')).toContainText('classroom residual diagnostic', { timeout: 900 });
+    await expect.soft(page.locator('.cl-hero-desc')).not.toContainText('measured invariant-noise budget', { timeout: 900 });
     // Two surfaces, produced by routes with nothing in common: the shelf reads
     // its own array, and the fold panel performs 64 plaintext-ciphertext
     // multiplications, 63 homomorphic additions and one decryption.
@@ -69,6 +71,7 @@ test.describe('the page tells the truth about what it retrieved', () => {
     await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText('1 of 64');
     await expect(page.locator('#panel-fold')).toContainText('8.49 bits (six-sigma estimate)');
     await expect(page.locator('#panel-fold')).toContainText('independent products and uniform record nibbles');
+    await expect.soft(page.locator('#panel-fold')).toContainText('SEAL computes its invariant budget without that expected plaintext', { timeout: 900 });
     await page.getByRole('button', { name: 'Fold the rest' }).click();
     await expect(page.locator('#panel-fold')).toContainText('5.49 bits (six-sigma estimate)');
     await expect(page.locator('#panel-fold [data-role="final"] .verdict')).toBeVisible();

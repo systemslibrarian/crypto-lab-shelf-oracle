@@ -213,7 +213,8 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
         { class: 'inline-note' },
         `The classroom measurement compares the running ciphertext's residual under the secret key ` +
           `with an independently known plaintext. In a real retrieval the client does not already have ` +
-          `that record. The six-sigma estimate uses the parameters and fold count, with independent ` +
+          `that record. Microsoft SEAL computes its invariant budget without that expected plaintext. ` +
+          `The six-sigma estimate uses the parameters and fold count, with independent ` +
           `products and uniform record nibbles as modeling assumptions. Check the decoded record and ` +
           `its tag for the result of this run.`
       ),
@@ -291,8 +292,8 @@ function budgetMeter(measured: number, ceiling: number): HTMLElement {
     health === 'healthy'
       ? 'Healthy'
       : health === 'warning'
-        ? 'Warning — close to the ceiling'
-        : 'Exhausted — decryption is no longer reliable';
+        ? 'Warning — little rounding margin remains'
+        : 'Exhausted — the strict rounding guarantee is lost';
   return el('div', { class: 'meter-row' }, [
     el(
       'div',
