@@ -1429,3 +1429,18 @@ test.describe('the page does not fight the reader', () => {
     ).toBe('pointer');
   });
 });
+
+test('the server view separates finite observations from its privacy assumption', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  await openTab(page, /The Server's View/, '#panel-server');
+  const panel = page.locator('#panel-server');
+  await expect(panel).toContainText('No trials run yet. Baseline for a 16-position shelf is 6.3 percent.');
+  await expect(panel.getByRole('button', { name: 'Run 40 trials against both' })).toBeVisible();
+  await panel.getByText('Why independent randomness matters', { exact: true }).click();
+  await expect(panel.getByText(/relies on decision Ring-LWE for the chosen parameters/)).toBeVisible();
+  await expect(panel.getByText(/they do not establish a general detection rate/)).toBeVisible();
+  const scan = await new AxeBuilder({ page }).include('#panel-server')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});

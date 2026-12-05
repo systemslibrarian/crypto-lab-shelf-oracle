@@ -283,7 +283,7 @@ function trialOutput(): HTMLElement {
     ]),
     verdict('alarm', [
       el('strong', {}, `Reused randomness: ${reused}/${trials} correct (${reusedPct}%). `),
-      `The same attack, against encryptions that stopped being random.`,
+      `The same measurement with correlated encryption randomness in this classroom fixture.`,
     ]),
     el(
       'p',
@@ -296,28 +296,21 @@ function trialOutput(): HTMLElement {
 }
 
 function whyDisclosure(): HTMLElement {
-  return disclose('Why fresh randomness is the whole security argument', [
+  return disclose('Why independent randomness matters', [
     el(
       'p',
       {},
-      `A BFV ciphertext is the pair (c0, c1) = (-(a·s) + Delta·m + e, a). The message m is buried ` +
-        `under a·s, which looks uniform to anyone without s, and under e, which is small but ` +
-        `unknown. Take a fresh a and a fresh e each time and the pair is pseudorandom: that is ` +
-        `precisely the decision-RLWE assumption.`
+      `This experiment uses a classroom BFV-style encryption model. Its privacy argument ` +
+        `relies on decision Ring-LWE for the chosen parameters and distributions, including ` +
+        `independently sampled encryption randomness. The observed counts describe this one ` +
+        `experiment and its measurement method.`
     ),
     el(
       'p',
       {},
-      `Reuse them and the mask cancels. Subtract two ciphertexts built from the same (a, e) and ` +
-        `everything vanishes except Delta·(m1 - m2) — the messages, in the clear, with no key ` +
-        `involved. That is not a weakness of BFV; it is the same failure as reusing a one-time ` +
-        `pad, and it is the reason encryption is randomized at all.`
-    ),
-    el(
-      'p',
-      {},
-      `The lesson generalises past this page: nonce and randomness reuse is one of the most common ` +
-        `ways real deployments fail, and it never looks broken from the outside.`
+      `The reuse switch intentionally violates the independence assumption. The counts compare ` +
+        `the two configured models; they do not establish a general detection rate for BFV ` +
+        `or other implementations.`
     ),
   ]);
 }
