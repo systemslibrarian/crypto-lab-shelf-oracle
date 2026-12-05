@@ -14,7 +14,7 @@ import {
 } from './dom';
 import type { Lab } from './state';
 import { buildQuery, decodeAnswer, serverAnswer } from '../pir/pir';
-import { serializeCiphertext, serializeQuery } from '../pir/serialize';
+import { bitsPerCoefficient, ciphertextBytes, serializeCiphertext, serializeQuery } from '../pir/serialize';
 import { bytesToCoefficients } from '../pir/records';
 import {
   buildXorQuery,
@@ -122,7 +122,7 @@ export function renderVersus(root: HTMLElement, lab: Lab): void {
     ])
   );
 
-  append(root, card('What the numbers do not say', [honestyNotes(s.shelfSize)]));
+  append(root, card('What the numbers do not say', [honestyNotes(s)]));
 
   announce(root, versusHeadline(s.shelfSize));
 
@@ -271,12 +271,16 @@ function collusionOutput(): HTMLElement {
     verdict(
       'pass',
       `There is no equivalent button for the single-server column. There is only one server, so ` +
-        `there is nothing to collude with — which is what the noise budget is buying.`
+        `there is no second operator to assume independent. The two routes use different privacy assumptions.`
     ),
   ]);
 }
 
-function honestyNotes(shelfSize: number): HTMLElement {
+function honestyNotes({ shelfSize, params }: ReturnType<Lab['snapshot']>): HTMLElement {
+  const polynomialBytes = Math.ceil(params.n * bitsPerCoefficient(params.q) / 8);
+  const uncompressedUpload = shelfSize * ciphertextBytes(params);
+  const seededUpload = shelfSize * (polynomialBytes + 32);
+
   return el('div', {}, [
     el(
       'p',
@@ -294,11 +298,12 @@ function honestyNotes(shelfSize: number): HTMLElement {
       'p',
       { class: 'callout callout-caveat' },
       [
-        el('strong', {}, 'Nor is it as small as it could be even here. '),
-        `The c1 half of every ciphertext is a uniform ring element, so an implementation would send ` +
-          `the 32-byte seed it was expanded from instead of the polynomial, halving the upload. ` +
-          `This lab serializes both halves because the seed trick would make the byte count depend ` +
-          `on a compression choice rather than on the protocol.`,
+        el('strong', {}, 'How seeded ciphertexts could reduce upload. '),
+        `In a design with a separate public seed for c1, the receiver can regenerate that uniform ` +
+          `polynomial. The encryption error still needs private randomness. The reproducible lab seed ` +
+          `also controls the key and must stay out of the query. With one 32-byte c1 seed per ` +
+          `ciphertext, these settings would use ${formatBytes(seededUpload)} of query payload ` +
+          `instead of ${formatBytes(uncompressedUpload)} before framing. The measured table sends both polynomials.`,
       ]
     ),
     el(

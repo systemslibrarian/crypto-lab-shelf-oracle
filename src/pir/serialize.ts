@@ -15,10 +15,9 @@ import type { PirParams } from './params';
  * ceil(log2 q) bits, written little-endian-by-bit into a byte array. No
  * compression, no modulus switching, no seed-expansion trick for the uniform
  * half of the ciphertext — all three are real and all three are out of scope.
- * The seed trick in particular is worth naming, because it would halve every
- * number in the upload column: c1 is uniform, so a real client sends the 32-byte
- * seed it was expanded from instead of the polynomial. This lab sends the
- * polynomial, and the comparison says so.
+ * A separate public seed can replace the uniform c1 polynomial, leaving the
+ * encoded c0 and the seed on the wire. The private randomness used for the
+ * key and error is separate. This serializer sends both polynomials.
  */
 
 /** Bits each coefficient occupies on the wire. */

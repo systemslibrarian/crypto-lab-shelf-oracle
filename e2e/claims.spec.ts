@@ -202,6 +202,25 @@ test.describe('the page tells the truth about what it retrieved', () => {
     expect(xor).toBe(2 * Math.ceil(64 / 8));
   });
 
+  test('seeded upload estimate is separate from the measured shelf query', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 910 });
+    await boot(page);
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    const note = page.locator('#panel-versus p').filter({ hasText: 'How seeded ciphertexts could reduce upload' });
+    await expect(note).toContainText('210.0 KiB');
+    await expect(note).toContainText('416.0 KiB');
+    await expect(note).toContainText('The encryption error still needs private randomness.');
+    await expect(note).toContainText('The reproducible lab seed also controls the key');
+    const scan = await new AxeBuilder({ page }).include('#panel-versus').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(scan.violations).toEqual([]);
+
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.selectOption('#shelf-size', '32');
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    await expect(note).toContainText('105.0 KiB');
+    await expect(note).toContainText('208.0 KiB');
+  });
+
   test('the collusion attack names the position that was actually selected', async ({ page }) => {
     await boot(page);
     await page.locator('#panel-shelf .shelf-item').nth(41).click();
