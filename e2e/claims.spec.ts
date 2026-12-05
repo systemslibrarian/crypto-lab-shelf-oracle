@@ -919,6 +919,81 @@ test.describe('verdict retirement', () => {
     );
   });
 
+  test('a retired comparison cannot report old bytes under a new shelf size', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    await page.evaluate(() => {
+      const subtle = crypto.subtle;
+      const digest = subtle.digest.bind(subtle);
+      let release!: () => void;
+      let started!: () => void;
+      let completed!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const firstStarted = new Promise<void>((resolve) => { started = resolve; });
+      const firstCompleted = new Promise<void>((resolve) => { completed = resolve; });
+      let pendingFirstDigest = true;
+      Object.defineProperty(subtle, 'digest', {
+        configurable: true,
+        value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+          if (!pendingFirstDigest) return digest(...args);
+          pendingFirstDigest = false;
+          started();
+          await gate;
+          try {
+            return await digest(...args);
+          } finally {
+            completed();
+          }
+        },
+      });
+      Object.assign(window, {
+        comparisonDigestStarted: () => firstStarted,
+        finishComparisonDigest: async () => { release(); await firstCompleted; },
+      });
+    });
+    await page.getByRole('button', { name: 'Run both' }).click();
+    await page.evaluate(() => (window as typeof window & {
+      comparisonDigestStarted: () => Promise<void>;
+    }).comparisonDigestStarted());
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.selectOption('#shelf-size', '32');
+    await expect(page.locator('#panel-shelf .shelf-item')).toHaveCount(32);
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    await page.evaluate(async () => {
+      await (window as typeof window & {
+        finishComparisonDigest: () => Promise<void>;
+      }).finishComparisonDigest();
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
+
+    const panel = page.locator('#panel-versus');
+    await expect(panel.locator('table.data')).toHaveCount(0);
+    await expect(panel.locator('[data-role="out"]')).toContainText('the shelf length changed to 32 records');
+
+    await panel.getByRole('button', { name: 'Run both' }).click();
+    const upload = panel.locator('tr', { hasText: 'Upload per query' }).locator('td');
+    await expect(upload.nth(0)).toContainText('208.0 KiB');
+    await expect(upload.nth(1)).toContainText('8 B');
+  });
+
+  test('the comparison announces a failed direct retrieval separately from XOR', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+    await page.selectOption('#noise-modulus', '18');
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    const panel = page.locator('#panel-versus');
+    await panel.getByRole('button', { name: 'Run both' }).click();
+    const cells = panel.locator('tr', { hasText: 'Record returned correctly' }).locator('td');
+    await expect(cells.nth(0)).toHaveText('no');
+    await expect(cells.nth(1)).toHaveText('yes');
+    await expect(panel.locator('[role="status"]')).toContainText('Direct RLWE PIR did not recover the record');
+    await expect(panel.locator('[role="status"]')).toContainText('Two-server XOR PIR recovered it');
+    const scan = await new AxeBuilder({ page }).include('#panel-versus')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(scan.violations).toEqual([]);
+  });
+
   test('the exhaustion verdict is retired when the modulus moves under it', async ({ page }) => {
     await boot(page);
     await openTab(page, /Noise Exhaustion/, '#panel-noise');

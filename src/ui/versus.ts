@@ -34,8 +34,8 @@ import {
  * error. The XOR implementation in `xorpir.ts` exists precisely so this
  * comparison can be a measurement.
  *
- * The honest headline is that two servers win on every number in the table. The
- * column that decides it is the last one.
+ * The table reports the observed costs and whether each client recovered the
+ * selected record. The trust model is part of the comparison.
  */
 
 interface Measurement {
@@ -51,6 +51,7 @@ interface PanelState {
   xor: (Measurement & { query: XorQuery }) | null;
   colluded: number | null;
   running: boolean;
+  failed: boolean;
   /** Why the last measurement was thrown away, or null if none was. */
   retired: string | null;
 }
@@ -60,8 +61,10 @@ const state: PanelState = {
   xor: null,
   colluded: null,
   running: false,
+  failed: false,
   retired: null,
 };
+let runGeneration = 0;
 
 /**
  * Discard the measurements, and REMEMBER WHY.
@@ -74,7 +77,10 @@ const state: PanelState = {
 export function resetVersus(reason?: string): void {
   // `|| state.retired` so a SECOND parameter change updates the reason rather
   // than leaving the first one's wording beside the second one's cause.
-  if (state.lattice || state.xor || state.retired) state.retired = reason ?? null;
+  if (state.lattice || state.xor || state.running || state.retired) state.retired = reason ?? null;
+  runGeneration += 1;
+  state.running = false;
+  state.failed = false;
   state.lattice = null;
   state.xor = null;
   state.colluded = null;
@@ -92,7 +98,7 @@ export function renderVersus(root: HTMLElement, lab: Lab): void {
         { class: 'lede' },
         `Position ${s.selectedIndex}, ${s.recordBytes}-byte records, ${s.shelfSize} of them. ` +
           `Single-server RLWE PIR and two-server XOR PIR both retrieve it here, in this page, and ` +
-          `every number below is taken from the run — bytes by serializing, milliseconds by ` +
+          `the costs below are taken from the run — bytes by serializing, milliseconds by ` +
           `timing the calls.`
       ),
       el('div', { class: 'controls' }, [
@@ -125,15 +131,18 @@ export function renderVersus(root: HTMLElement, lab: Lab): void {
 
 function versusHeadline(shelfSize: number): string {
   if (state.running) return 'Running both protocols and timing them.';
+  if (state.failed) return 'The comparison stopped before both measurements completed.';
   if (state.colluded !== null) {
     return `The two servers compared masks and recovered shelf position ${state.colluded}.`;
   }
   if (state.lattice && state.xor) {
-    return (
-      `Both protocols retrieved the record over ${shelfSize} positions. ` +
-      `Single-server upload ${formatBytes(state.lattice.uploadBytes)}, ` +
-      `two-server upload ${formatBytes(state.xor.uploadBytes)}.`
-    );
+    const { lattice, xor } = state;
+    const result = lattice.correct && xor.correct
+      ? `Both protocols retrieved the record over ${shelfSize} positions.`
+      : `Direct RLWE PIR ${lattice.correct ? 'recovered the record' : 'did not recover the record'}. ` +
+        `Two-server XOR PIR ${xor.correct ? 'recovered it' : 'did not recover it'}.`;
+    return `${result} Single-server upload ${formatBytes(lattice.uploadBytes)}, ` +
+      `two-server upload ${formatBytes(xor.uploadBytes)}.`;
   }
   if (state.retired) return `Measurements retired: ${state.retired}.`;
   return 'Nothing measured yet.';
@@ -141,6 +150,7 @@ function versusHeadline(shelfSize: number): string {
 
 function output(lab: Lab): HTMLElement {
   if (state.running) return el('p', { class: 'status-line' }, 'Encrypting, folding and timing…');
+  if (state.failed) return verdict('fail', 'The comparison stopped before both measurements completed. Press Run both to try again.');
   if (!state.lattice || !state.xor) {
     return state.retired
       ? verdict('info', [
@@ -165,20 +175,20 @@ function output(lab: Lab): HTMLElement {
     [
       'Privacy',
       'Computational — decision RLWE',
-      'Information-theoretic — unconditional',
+      'Information-theoretic with non-colluding servers',
       'b',
     ],
-    ['Upload per query', formatBytes(a.uploadBytes), formatBytes(b.uploadBytes), 'b'],
-    ['Download per query', formatBytes(a.downloadBytes), formatBytes(b.downloadBytes), 'b'],
-    ['Client work', formatMs(a.clientMs), formatMs(b.clientMs), 'b'],
-    ['Server work', formatMs(a.serverMs), formatMs(b.serverMs), 'b'],
+    costRow('Upload per query', a.uploadBytes, b.uploadBytes, formatBytes),
+    costRow('Download per query', a.downloadBytes, b.downloadBytes, formatBytes),
+    costRow('Client work', a.clientMs, b.clientMs, formatMs),
+    costRow('Server work', a.serverMs, b.serverMs, formatMs),
     [
-      'Records touched',
+      'Shelf scan',
       `${s.shelfSize} of ${s.shelfSize}`,
-      `about half of ${s.shelfSize}, per server`,
+      `each server checks ${s.shelfSize} mask bits and XORs the selected records`,
       'tie',
     ],
-    ['Can the answer be wrong?', 'Yes — if the noise budget runs out', 'No — XOR is exact', 'b'],
+    ['Honest-server arithmetic', 'Decoding can fail when noise is too large', 'Exact XOR with complete, correct replies', 'tie'],
     ['Record returned correctly', a.correct ? 'yes' : 'no', b.correct ? 'yes' : 'no', 'tie'],
   ];
 
@@ -219,13 +229,20 @@ function output(lab: Lab): HTMLElement {
     el(
       'p',
       { class: 'inline-note' },
-      `Each row marks the better cell where "better" is unambiguous. Two servers win every row ` +
-        `that is a cost — cheaper, faster, exact. They lose exactly two, and the two are the ` +
-        `same fact said twice: this scheme needs one server, so there is no non-collusion ` +
-        `assumption to make. That is what the whole noise budget is buying.`
+      `Cost rows mark the lower value from this run when the displayed values differ. ` +
+        `The single-server route avoids relying on two independent operators. ` +
+        `Both routes assume honest servers for answer correctness.`
     ),
     collusionOutput(),
   ]);
+}
+
+function costRow(
+  label: string, left: number, right: number, format: (value: number) => string
+): [string, string, string, 'a' | 'b' | 'tie'] {
+  const a = format(left);
+  const b = format(right);
+  return [label, a, b, a === b ? 'tie' : left < right ? 'a' : 'b'];
 }
 
 /** One comparison cell: the value, and the word "better" where one side wins. */
@@ -266,8 +283,8 @@ function honestyNotes(shelfSize: number): HTMLElement {
       { class: 'callout callout-caveat' },
       [
         el('strong', {}, 'This column is the direct baseline. '),
-        `It measures one ciphertext per position over all ${shelfSize} records at the direct ` +
-          `path's default modulus. The Compressed Query exhibit separately executes SealPIR-style ` +
+        `It measures one ciphertext per position over all ${shelfSize} records at the selected ` +
+          `modulus. The Compressed Query exhibit separately executes SealPIR-style ` +
           `expansion over the same 64-record catalog at its 27-bit modulus: four fixed 16-selector ` +
           `query blocks after setup, four fixed responses, and reusable Galois keys whose bytes are ` +
           `counted. Its figures remain in that panel so the table never mixes parameter sets.`,
@@ -336,71 +353,82 @@ function bind(root: HTMLElement, lab: Lab): void {
 
 async function run(root: HTMLElement, lab: Lab): Promise<void> {
   if (state.running) return;
+  resetVersus();
+  const generation = runGeneration;
   state.running = true;
-  state.colluded = null;
-  state.retired = null;
   redraw(root, lab);
-  await nextFrame();
+  try {
+    await nextFrame();
+    if (generation !== runGeneration) return;
 
-  const s = lab.snapshot();
-  const records = s.records as Uint8Array[];
+    const s = lab.snapshot();
+    const records = s.records as Uint8Array[];
 
-  // ── single-server RLWE ────────────────────────────────────────────────
-  const t0 = performance.now();
-  const query = buildQuery(s.params, s.sk, s.selectedIndex, s.shelfSize, lab.random);
-  const clientBuildMs = performance.now() - t0;
-  const uploadBytes = serializeQuery(s.params, query.ciphertexts).length;
+    // ── single-server RLWE ────────────────────────────────────────────────
+    const t0 = performance.now();
+    const query = buildQuery(s.params, s.sk, s.selectedIndex, s.shelfSize, lab.random);
+    const clientBuildMs = performance.now() - t0;
+    const uploadBytes = serializeQuery(s.params, query.ciphertexts).length;
 
-  const t1 = performance.now();
-  const answer = serverAnswer(s.params, s.plaintexts, query.ciphertexts);
-  const latticeServerMs = performance.now() - t1;
-  const downloadBytes = serializeCiphertext(s.params, answer).length;
+    const t1 = performance.now();
+    const answer = serverAnswer(s.params, s.plaintexts, query.ciphertexts);
+    const latticeServerMs = performance.now() - t1;
+    const downloadBytes = serializeCiphertext(s.params, answer).length;
 
-  const t2 = performance.now();
-  const decoded = await decodeAnswer(
-    s.params,
-    s.sk,
-    answer,
-    s.recordBytes,
-    bytesToCoefficients(records[s.selectedIndex], s.params.n)
-  );
-  const clientDecodeMs = performance.now() - t2;
+    const t2 = performance.now();
+    const decoded = await decodeAnswer(
+      s.params,
+      s.sk,
+      answer,
+      s.recordBytes,
+      bytesToCoefficients(records[s.selectedIndex], s.params.n)
+    );
+    const clientDecodeMs = performance.now() - t2;
+    if (generation !== runGeneration) return;
 
-  state.lattice = {
-    uploadBytes,
-    downloadBytes,
-    clientMs: clientBuildMs + clientDecodeMs,
-    serverMs: latticeServerMs,
-    correct: decoded.failure === null && sameBytes(decoded.bytes, records[s.selectedIndex]),
-  };
+    const lattice = {
+      uploadBytes,
+      downloadBytes,
+      clientMs: clientBuildMs + clientDecodeMs,
+      serverMs: latticeServerMs,
+      correct: decoded.failure === null && sameBytes(decoded.bytes, records[s.selectedIndex]),
+    };
 
-  await nextFrame();
+    await nextFrame();
+    if (generation !== runGeneration) return;
 
-  // ── two-server XOR ────────────────────────────────────────────────────
-  const t3 = performance.now();
-  const xq = buildXorQuery(s.shelfSize, s.selectedIndex, lab.random);
-  const xorClientBuildMs = performance.now() - t3;
+    // ── two-server XOR ────────────────────────────────────────────────────
+    const t3 = performance.now();
+    const xq = buildXorQuery(s.shelfSize, s.selectedIndex, lab.random);
+    const xorClientBuildMs = performance.now() - t3;
 
-  const t4 = performance.now();
-  const replyA = xorAnswer(records, xq.maskA);
-  const replyB = xorAnswer(records, xq.maskB);
-  const xorServerMs = performance.now() - t4;
+    const t4 = performance.now();
+    const replyA = xorAnswer(records, xq.maskA);
+    const replyB = xorAnswer(records, xq.maskB);
+    const xorServerMs = performance.now() - t4;
 
-  const t5 = performance.now();
-  const combined = combineXorAnswers(replyA, replyB);
-  const xorClientCombineMs = performance.now() - t5;
+    const t5 = performance.now();
+    const combined = combineXorAnswers(replyA, replyB);
+    const xorClientCombineMs = performance.now() - t5;
 
-  state.xor = {
-    query: xq,
-    uploadBytes: xq.maskA.length + xq.maskB.length,
-    downloadBytes: replyA.length + replyB.length,
-    clientMs: xorClientBuildMs + xorClientCombineMs,
-    serverMs: xorServerMs,
-    correct: sameBytes(combined, records[s.selectedIndex]),
-  };
+    state.lattice = lattice;
+    state.xor = {
+      query: xq,
+      uploadBytes: xq.maskA.length + xq.maskB.length,
+      downloadBytes: replyA.length + replyB.length,
+      clientMs: xorClientBuildMs + xorClientCombineMs,
+      serverMs: xorServerMs,
+      correct: sameBytes(combined, records[s.selectedIndex]),
+    };
 
-  state.running = false;
-  redraw(root, lab);
+  } catch {
+    if (generation === runGeneration) state.failed = true;
+  } finally {
+    if (generation === runGeneration) {
+      state.running = false;
+      redraw(root, lab);
+    }
+  }
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

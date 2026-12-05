@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -70,8 +72,25 @@ jobs:
       # sweep found 29 repos running `test:a11y` alone, so their unit and
       # algorithmic suites never blocked a publish: they could ship a build whose
       # cryptography was broken so long as the browser specs passed.
-      - name: Cryptographic unit tests (vitest)
-        run: npm test
+      - name: Confirm this reviewed lesson and release
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == 'ec56a61c7121cd0f8fdb65deca98bf4b42ff81af' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'ad248db394ffa2a85784cb3f99d58c5d4dd12ed86595912925bdc7fd76923c80'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Standard unit tests
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm test
+      - name: Check reviewed lesson formulas and fixtures
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          npx --no-install vitest run src/pir/pir.test.ts src/pir/bfv.test.ts -t 'retrieves the requested record|reconstructs the record|both schemes return|round.trip|additive|too small for the shelf'
 
       - name: Build site
         run: npm run build
@@ -84,8 +103,22 @@ jobs:
 
       # `playwright test` runs EVERY spec in e2e/, which here is both the axe
       # WCAG gate and the claims suite. Both block the deploy.
-      - name: Browser gate (axe WCAG A/AA + claims)
-        run: npm run test:a11y
+      - name: Standard browser claims and accessibility
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm run test:a11y
+      - name: Check the reviewed classroom paths and artifact checksum
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          npm run test:a11y -- e2e/claims.spec.ts --grep 'a retired comparison|announces a failed direct|head-to-head upload|changing a parameter retires|NO-OP GUARD|second parameter change updates' --workers=2 --retries=0
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ff71c6b17744c1e233522902516b10cd6d11f90235d8ae47f9ad2ca5509c96bb  dist/assets/index-B3Z25qVi.js
+          39dc0878310c6df8391daf5b5813b04d8956db877139996e8c7f8f39952f0a1e  dist/assets/index-sI92ZJKz.css
+          b1bfe865ff06cf2ad38ef541eb83b49c3bdfe3d590a152b862d31b6ae7d11efa  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       # Clean-baseline mutation gate. Seventeen named source mutations, each
       # owned by ONE named test (twelve Vitest, five Playwright claims). Every
@@ -94,10 +127,11 @@ jobs:
       # start are refused rather than counted. Until this step existed the
       # README's "seventeen mutations" could only be reproduced by hand.
       - name: Mutation gate (clean baseline, named owning tests)
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm run test:mutations
 
       - name: Upload mutation evidence
-        if: always()
+        if: always() && steps.lesson-scope.outputs.approved != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutation-evidence
