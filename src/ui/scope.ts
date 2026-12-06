@@ -313,7 +313,7 @@ function claimTable(): HTMLElement {
     ['Who is asking', 'NOT hidden', 'Client identity and network address are outside the protocol entirely.'],
     ['The size of the database', 'NOT hidden', 'The shelf is public, and the stateful client streams the entire fixed database during setup.'],
     ['Which records exist at all', 'NOT hidden', 'The server owns the shelf and can enumerate it.'],
-    ['Whether the answer is honest', 'NOT hidden', 'PIR gives no integrity. A malicious server can return a lie with a matching tag.'],
+    ['Answer authenticity', 'Not verified', 'The record checksum checks decoding. This PIR construction has no way to authenticate the server’s answer.'],
     [
       'Sequence of requested indices',
       'Hidden by the protocol',
@@ -325,7 +325,7 @@ function claimTable(): HTMLElement {
       'caption',
       {},
       'What single-server PIR hides, what it does not, and which of those come from the ' +
-        'construction rather than from how it is deployed. Read each row as a question about ' +
+        'construction rather than from how it is deployed. For query privacy, ask about ' +
         'the INDEX: a length that is visible but constant reveals nothing about which record ' +
         'was asked for, even though it does reveal how many there are.'
     ),

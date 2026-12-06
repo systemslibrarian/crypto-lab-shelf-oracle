@@ -264,7 +264,7 @@ export async function decodeAnswer(
       'NOISE_BUDGET_EXHAUSTED',
       `the answer decrypted with ${budgetBits.toFixed(2)} bits of budget left, ` +
         `${outOfRange} coefficient(s) outside the encodable range, and its ` +
-        `${TAG_BYTES}-byte integrity tag ${tagOk ? 'intact' : 'broken'}`
+        `${TAG_BYTES}-byte record checksum ${tagOk ? 'matches' : 'does not match'}`
     );
   }
   return { bytes, outOfRange, tagOk, budgetBits, failure };

@@ -378,7 +378,7 @@ function finalOutput(lab: Lab): HTMLElement {
         ])
       : verdict('pass', [
           el('strong', {}, 'Retrieved: '),
-          `${entry.title} / ${entry.author}. Integrity tag intact, every coefficient inside the ` +
+          `${entry.title} / ${entry.author}. Record checksum matches, every coefficient inside the ` +
             `encodable range, ${decoded.budgetBits.toFixed(2)} bits of budget to spare.`,
         ]),
     el('code', { class: 'code' }, recordText(decoded.bytes) || '(unreadable)'),
@@ -386,8 +386,8 @@ function finalOutput(lab: Lab): HTMLElement {
       'p',
       { class: 'inline-note' },
       `One ciphertext came back — the same size whichever record you asked for. That fixed ` +
-        `response length is a property of the construction, and it is the one metadata leak this ` +
-        `design does close. See What It Does Not Hide for the ones it does not.`
+        `response length is independent of the selected index. The unkeyed checksum checks the ` +
+        `decoded record format. Answer authenticity would need separate evidence.`
     ),
   ]);
 }

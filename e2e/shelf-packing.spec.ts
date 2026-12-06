@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -13,9 +14,10 @@ test('packed slots and nonzero coefficients describe the selected record', async
     const payload = Buffer.from((await shelf.locator('code.code').first().innerText()).trim(), 'utf8');
     const body = Buffer.alloc(size - 16, 0x20);
     payload.copy(body);
-    const hex = (await shelf.getByText('Integrity tag', { exact: true })
+    const hex = (await shelf.getByText('Record checksum', { exact: true })
       .locator('xpath=following-sibling::dd[1]').innerText()).replace(/\s/g, '');
-    expect(hex).toHaveLength(32);
+    const expected = createHash('sha256').update(body).digest('hex').slice(0, 32);
+    expect(hex.toLowerCase()).toBe(expected);
     const nonzero = Buffer.concat([body, Buffer.from(hex, 'hex')]).toString('hex').replace(/0/g, '').length;
     await disclosure.click();
     await expect(summary).toContainText(`${2 * size} coefficient slots (two per byte), of which ${nonzero} are nonzero`);

@@ -81,7 +81,10 @@ test.describe('the page tells the truth about what it retrieved', () => {
 
     expect(retrieved).toBe(shelfText);
     await expect(page.locator('#panel-fold [data-role="final"] .verdict-pass')).toContainText(
-      'Integrity tag intact'
+      'Record checksum matches'
+    );
+    await expect(page.locator('#panel-fold [data-role="final"]')).toContainText(
+      'Answer authenticity would need separate evidence.'
     );
     const accessibility = await new AxeBuilder({ page })
       .include('#panel-fold')
@@ -696,11 +699,11 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
 
     // And the page names the cause it actually detected, not a generic message.
     const verdictText = await page.locator('#panel-noise [data-role="out"] .verdict-fail').innerText();
-    expect(verdictText).toMatch(/integrity tag broken/);
+    expect(verdictText).toMatch(/record checksum does not match/);
     expect(verdictText).toContain('the teaching decoder flagged this response');
     await expect(page.locator('#panel-noise')).toContainText('an unused coefficient can be wrong even when the record bytes match');
     await expect(
-      page.locator('#panel-noise dt', { hasText: 'Integrity tag' }).locator('xpath=following-sibling::dd[1]')
+      page.locator('#panel-noise dt', { hasText: 'Record checksum' }).locator('xpath=following-sibling::dd[1]')
     ).toHaveText('does not match');
 
     // The out-of-range count is asserted to be a NUMBER, not to be positive —
@@ -915,6 +918,9 @@ test.describe('the negative claim, shown', () => {
       table.locator('tr', { hasText: 'The size of the database' }).locator('.pill-bad')
     ).toContainText('NOT hidden');
     await expect(table.locator('caption')).toContainText('a length that is visible but constant');
+    const authenticity = table.getByRole('row').filter({ hasText: 'Answer authenticity' });
+    await expect(authenticity).toContainText('Not verified');
+    await expect(authenticity).toContainText('no way to authenticate');
   });
 });
 

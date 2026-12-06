@@ -75,11 +75,12 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
       ]),
       el('code', { class: 'code' }, recordText(record)),
       kv([
-        ['Record size', `${s.recordBytes} bytes (${s.recordBytes - TAG_BYTES} payload + ${TAG_BYTES}-byte SHA-256 tag)`],
+        ['Record size', `${s.recordBytes} bytes (${s.recordBytes - TAG_BYTES} payload + ${TAG_BYTES}-byte SHA-256 checksum)`],
         ['Plaintext coefficients', `${s.params.coeffsUsed} of ${s.params.n} (4 bits each)`],
-        ['Integrity tag', toHex(record.subarray(record.length - TAG_BYTES))],
+        ['Record checksum', toHex(record.subarray(record.length - TAG_BYTES))],
         ['First 32 bytes', toHex(record, 32)],
       ]),
+      el('p', { class: 'inline-note' }, 'The unkeyed checksum is the first 16 bytes of SHA-256 over the padded payload. It checks decoding and cannot authenticate a server response.'),
       packingDisclosure(record, s.params.coeffsUsed),
     ])
   );

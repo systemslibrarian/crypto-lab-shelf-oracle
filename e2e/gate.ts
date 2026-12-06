@@ -924,7 +924,7 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   );
   await expect(page.locator('#panel-fold [data-role="final"] .verdict')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fold one record' })).toBeDisabled();
-  await scanAt('Fold: complete — the record decrypted and its integrity tag checked');
+  await scanAt('Fold: complete — the record decrypted and its record checksum checked');
 
   await page.locator('#panel-fold details.disclose > summary').last().click();
   await scanAt('Fold: the three-line derivation of why the sum selects');

@@ -283,7 +283,7 @@ function runOutput(lab: Lab): HTMLElement {
           el('span', { class: 'fail-code' }, d.failure.code),
           ' — the teaching decoder flagged this response. ',
           `Budget ${d.budgetBits.toFixed(2)} bits, ${d.outOfRange} coefficient(s) outside the ` +
-            `encodable range, integrity tag ${d.tagOk ? 'intact' : 'broken'}.`,
+            `encodable range, record checksum ${d.tagOk ? 'matches' : 'does not match'}.`,
         ])
       : verdict('pass', [
           el('strong', {}, `Retrieved position ${s.selectedIndex}: ${entry.title}. `),
@@ -295,7 +295,7 @@ function runOutput(lab: Lab): HTMLElement {
       ['Measured budget', `${d.budgetBits.toFixed(2)} bits`],
       ['Six-sigma estimate', `${predictedBudgetBits(s.params, s.shelfSize).toFixed(2)} bits`],
       ['Coefficients out of range', `${d.outOfRange} of ${s.params.coeffsUsed}`],
-      ['Integrity tag', d.tagOk ? 'matches' : 'does not match'],
+      ['Record checksum', d.tagOk ? 'matches' : 'does not match'],
     ]),
     el(
       'p',
@@ -371,7 +371,7 @@ function failureLab(): HTMLElement {
       `Four codes, each raised by real code on a real input — and they divide in two. Three are ` +
         `REFUSALS: the protocol stops before it can produce an answer at all. The fourth, ` +
         `NOISE_BUDGET_EXHAUSTED, is a REPORT after decoding. It flags a nonpositive measured margin, ` +
-        `an out-of-range decoded coefficient in the record, or a failed record tag. These checks answer ` +
+        `an out-of-range decoded coefficient in the record, or a record checksum mismatch. These checks answer ` +
         `different questions. This example does not authenticate the answer or establish database freshness.`
     ),
     el(
