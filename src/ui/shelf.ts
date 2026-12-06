@@ -1,7 +1,7 @@
 import { append, card, clear, disclose, el, kv, panelStatus, scroller, verdict } from './dom';
 import type { Lab } from './state';
 import { RECORD_SIZES, SHELF_SIZES } from '../pir/params';
-import { recordText, TAG_BYTES, toHex } from '../pir/records';
+import { bytesToCoefficients, recordText, TAG_BYTES, toHex } from '../pir/records';
 import { CATALOG_SIZE } from '../data/catalog';
 
 /**
@@ -25,9 +25,9 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
       el(
         'p',
         { class: 'lede' },
-        `${s.shelfSize} shelf positions of public-domain works. Choose one — that choice, and ` +
-          `nothing else, is what the rest of this lab hides from the server. The shelf position ` +
-          `you pick is the only secret in the protocol.`
+        `${s.shelfSize} shelf positions of public-domain works. Choose the position to retrieve. ` +
+          `Each method aims to hide that choice from the server under its own assumptions. The ` +
+          `records are public, and the client still keeps cryptographic material private.`
       ),
       shelfControls(lab),
       el(
@@ -137,11 +137,9 @@ function shelfControls(lab: Lab): HTMLElement {
 /**
  * The run's randomness, and the honest warning that goes with pinning it.
  *
- * Every ciphertext on this page is drawn from a ChaCha20 stream. By default that
- * stream is seeded from `crypto.getRandomValues`, which is what makes a live run
- * a real one. Pinning a seed makes the entire run reproducible — two people can
- * compare identical ciphertexts coefficient by coefficient, and a surprising
- * result can be replayed instead of described.
+ * The BFV and two-server exhibits use the lab's ChaCha20 stream. It is seeded
+ * from `crypto.getRandomValues` by default. A pinned seed replays those draws.
+ * The separate stateful exhibit takes its randomness from Web Crypto.
  *
  * It also makes the SECRET KEY reproducible, which is exactly why the warning
  * is not a footnote.
@@ -152,9 +150,9 @@ function runControls(lab: Lab): HTMLElement[] {
     el(
       'p',
       { class: 'lede' },
-      `Every random value this lab draws — the uniform ring elements, the ternary secret key, the ` +
-        `centred-binomial error, the two-server masks — comes from one ChaCha20 stream, checked ` +
-        `against the RFC 8439 test vectors in the unit suite.`
+      `The BFV and two-server exhibits draw from a ChaCha20 stream checked against RFC 8439 ` +
+        `test vectors. The separate Stateful Preprocessing exhibit always uses fresh Web Crypto ` +
+        `randomness, even when the run seed is pinned.`
     ),
     el('div', { class: 'controls' }, [
       el('div', { class: 'field' }, [
@@ -186,15 +184,18 @@ function runControls(lab: Lab): HTMLElement[] {
           ])
         : verdict('alarm', [
             el('strong', {}, `Pinned to "${s.seed}". `),
-            'This whole run is now reproducible by anyone who knows that string — INCLUDING the ' +
-              'secret key. That is the point of the control, and it is exactly why a real system ' +
-              'must never do it.',
+            'Anyone who knows this string can reproduce the BFV and two-server draws, including ' +
+              'the BFV secret key. Use fictional data. Never use a public classroom seed for real keys.',
           ])
     ),
   ];
 }
 
 function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement {
+  const nonzero = bytesToCoefficients(record, coeffsUsed).reduce(
+    (count, coefficient) => count + Number(coefficient !== 0),
+    0
+  );
   const rows = el('table', { class: 'data' }, [
     el('caption', {}, 'The first eight bytes of this record, as the plaintext polynomial sees them.'),
     el(
@@ -236,11 +237,11 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
     ),
     el(
       'p',
-      {},
-      `That is why this record occupies ${coeffsUsed} coefficients: two per byte. Doubling the ` +
-        `record size doubles the number of nonzero coefficients the server multiplies, and every ` +
-        `one of them scales up somebody's encryption noise. Bigger records cost budget. You can ` +
-        `watch that happen on the Noise Exhaustion tab.`
+      { 'data-role': 'packing-summary' },
+      `The record uses ${coeffsUsed} coefficient slots (two per byte), of which ${nonzero} are ` +
+        `nonzero. The multiplication loop skips zero coefficients. Work depends on the actual ` +
+        `nonzero coefficients, and the noise after multiplication also depends on their values ` +
+        `and how the noise terms combine. Compare the measured margin in Noise Exhaustion.`
     ),
     scroller('Byte-to-coefficient packing table', rows),
   ]);

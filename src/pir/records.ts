@@ -9,10 +9,10 @@ import { BITS_PER_COEFF, type PirParams } from './params';
  * failure detectable rather than merely wrong, because a coefficient that comes
  * back as 16 cannot have been written by the encoder.
  *
- * A 512-byte record therefore occupies 1024 coefficients, the whole ring. The
- * record-size control shortens that, which is the honest form of "less payload,
- * less noise": the server multiplies fewer nonzero plaintext coefficients into
- * the answer, so less of every record's error lands in it.
+ * A 512-byte record uses 1024 coefficient slots. Shorter records use fewer
+ * slots, and the number of nonzero terms depends on the encoded bytes. The
+ * multiplication loop skips the zero terms. Nonzero terms contribute to the
+ * product's noise according to their weights and the sampled noise.
  *
  * THE INTEGRITY TAG. The last 16 bytes of every record are the first 16 bytes of
  * SHA-256 over the payload that precedes them. A client that decodes a record

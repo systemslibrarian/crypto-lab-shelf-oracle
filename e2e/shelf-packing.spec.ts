@@ -1,0 +1,38 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('packed slots and nonzero coefficients describe the selected record', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto('./');
+  const shelf = page.locator('#panel-shelf');
+  const summary = shelf.locator('[data-role="packing-summary"]');
+  const disclosure = shelf.getByText('How a record becomes a polynomial');
+  for (const size of [512, 256]) {
+    await shelf.getByLabel('Record size', { exact: true }).selectOption(String(size));
+    await expect(shelf.getByText(new RegExp(`^${size} bytes \\(`))).toBeVisible();
+    const payload = Buffer.from((await shelf.locator('code.code').first().innerText()).trim(), 'utf8');
+    const body = Buffer.alloc(size - 16, 0x20);
+    payload.copy(body);
+    const hex = (await shelf.getByText('Integrity tag', { exact: true })
+      .locator('xpath=following-sibling::dd[1]').innerText()).replace(/\s/g, '');
+    expect(hex).toHaveLength(32);
+    const nonzero = Buffer.concat([body, Buffer.from(hex, 'hex')]).toString('hex').replace(/0/g, '').length;
+    await disclosure.click();
+    await expect(summary).toContainText(`${2 * size} coefficient slots (two per byte), of which ${nonzero} are nonzero`);
+    expect(nonzero).toBeLessThan(2 * size);
+    await disclosure.click();
+  }
+  await disclosure.click();
+  const scan = await new AxeBuilder({ page }).include('#panel-shelf')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+test('pinning the classroom seed scopes its effect to BFV and the two-server lesson', async ({ page }) => {
+  await page.goto('./');
+  const shelf = page.locator('#panel-shelf');
+  await expect(shelf).toContainText('always uses fresh Web Crypto randomness');
+  await shelf.getByLabel('Run seed').fill('library-classroom-example');
+  await shelf.getByRole('button', { name: 'Pin this seed' }).click();
+  await expect(shelf.locator('[data-role="seed-status"]')).toContainText('including the BFV secret key');
+});

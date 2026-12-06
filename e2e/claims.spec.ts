@@ -1206,7 +1206,7 @@ test.describe('the page is what it says it is', () => {
     await page.getByRole('button', { name: 'Pin this seed' }).click();
     const warn = page.locator('#panel-shelf [data-role="seed-status"] .verdict-alarm');
     await expect(warn).toContainText('shelf-oracle');
-    await expect(warn).toContainText('INCLUDING the secret key');
+    await expect(warn).toContainText('including the BFV secret key');
     await page.getByRole('button', { name: 'Back to platform entropy' }).click();
     await expect(page.locator('#panel-shelf [data-role="seed-status"] .verdict-pass')).toContainText(
       'platform entropy'
