@@ -216,7 +216,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
           `that record. Microsoft SEAL computes its invariant budget without that expected plaintext. ` +
           `The six-sigma estimate uses the parameters and fold count, with independent ` +
           `products and uniform record nibbles as modeling assumptions. Check the decoded record and ` +
-          `its tag for the result of this run.`
+          `its checksum for the result of this run.`
       ),
       traceTable(lab, current, expected),
     ])

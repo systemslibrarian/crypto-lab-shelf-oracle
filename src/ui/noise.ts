@@ -287,7 +287,7 @@ function runOutput(lab: Lab): HTMLElement {
         ])
       : verdict('pass', [
           el('strong', {}, `Retrieved position ${s.selectedIndex}: ${entry.title}. `),
-          `Budget ${d.budgetBits.toFixed(2)} bits remaining, tag intact.`,
+          `Budget ${d.budgetBits.toFixed(2)} bits remaining; the record checksum matches.`,
         ]),
     el('h4', {}, 'What the client actually decoded'),
     el('code', { class: 'code' }, state.text || '(no printable text)'),
@@ -300,12 +300,12 @@ function runOutput(lab: Lab): HTMLElement {
     el(
       'p',
       { class: 'inline-note' },
-      `The out-of-range count and the tag check are things a real client could do for itself; this ` +
+      `The out-of-range count and the checksum check are things a real client could do for itself; this ` +
         `ground-truth budget diagnostic is not, because it needs the client's secret key AND the ` +
         `independently known teaching record. A real PIR client owns its decryption key but does ` +
         `not already have the requested record. Note how unequal the two client-side ` +
         `checks are: a coefficient can drift to another legal nibble, so the out-of-range count ` +
-        `can be zero even when a changed payload fails the tag check. The unkeyed tag checks the ` +
+        `can be zero even when a changed payload fails the checksum check. The unkeyed checksum checks the ` +
         `decoded bytes for accidental corruption. A deployment chooses parameters for its expected ` +
         `workload and needs separate evidence to authenticate answers from an untrusted server.`
     ),

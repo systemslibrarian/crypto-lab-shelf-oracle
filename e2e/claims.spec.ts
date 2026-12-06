@@ -272,6 +272,7 @@ test.describe('compressed-query expansion is executed and costed from this imple
     await expect(page.locator('#panel-expand [data-role="expansion-out"] .verdict-pass')).toContainText(
       'byte for byte'
     );
+    await expect(page.locator('#panel-expand .verdict-pass')).toContainText('unkeyed SHA-256 checksum matches on both paths');
     const expandedText = (
       await page.locator('#panel-expand [data-role="expanded-record"]').innerText()
     ).trim();
@@ -685,6 +686,7 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
     await openTab(page, /Noise Exhaustion/, '#panel-noise');
     await page.getByRole('button', { name: 'Retrieve at these settings' }).click();
     await expect(page.locator('#panel-noise [data-role="out"] .verdict-pass')).toBeVisible();
+    await expect(page.locator('#panel-noise [data-role="out"] .verdict-pass')).toContainText('the record checksum matches');
     const good = (await page.locator('#panel-noise [data-role="out"] .code').innerText()).trim();
     expect(good).toBe(truth);
 

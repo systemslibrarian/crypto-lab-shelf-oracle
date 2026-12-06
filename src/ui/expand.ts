@@ -320,10 +320,10 @@ function output(): HTMLElement {
         {},
         success
           ? `Both full-catalog routes returned position ${r.globalIndex}, byte for byte. `
-          : 'The two routes did not produce the same tagged record. '
+          : 'The two routes did not produce the same record. '
       ),
       success
-        ? `The direct decrypt, expanded-query decrypt and plain record all agree; the SHA-256 record tag is intact on both paths.`
+        ? `The direct decrypt, expanded-query decrypt and plain record all agree; the unkeyed SHA-256 checksum matches on both paths.`
         : `No success claim is made. Inspect the noise ledger below; this bounded teaching model stops being correct when its budget is exhausted.`,
     ]),
     el('span', { class: 'code', 'data-role': 'expanded-record' }, r.compressedText),
@@ -373,9 +373,9 @@ function output(): HTMLElement {
       el(
         'p',
         {},
-        `The comparison does not ask one implementation to certify itself: both decrypted byte arrays are checked against the separately built catalog record and its embedded SHA-256 decode tag. The other ${
+        `The comparison does not ask one implementation to certify itself: both decrypted byte arrays are checked against the separately built catalog record and its embedded unkeyed SHA-256 checksum. The other ${
           r.blockCount - 1
-        } fixed response ciphertexts are independently required to decrypt to zero; the tag is not an authenticity mechanism against a malicious server.`
+        } fixed response ciphertexts are independently required to decrypt to zero; Authenticating an answer from an untrusted server requires separate evidence.`
       ),
     ]),
   ]);
