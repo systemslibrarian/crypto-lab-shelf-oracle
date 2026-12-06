@@ -127,8 +127,9 @@ function shelfControls(lab: Lab): HTMLElement {
       { class: 'inline-note' },
       s.shelfSize > CATALOG_SIZE
         ? `Past ${CATALOG_SIZE} the catalog is tiled: positions ${CATALOG_SIZE} and up repeat earlier ` +
-          `titles. Noise growth and server cost depend on how many records there are, not on ` +
-          `whether they differ, so a tiled shelf measures the real cost of a longer one.`
+          `titles. The direct path does the same number of server operations for distinct or ` +
+          `repeated records at that shelf length. Measured error also depends on the record ` +
+          `coefficients and the sampled encryption errors.`
         : `A longer shelf means one more ciphertext to send and one more homomorphic multiply to ` +
           `perform, per query. Both costs are measured on the other tabs.`
     ),

@@ -29,7 +29,7 @@ import { serializeCiphertext } from '../pir/serialize';
  * The reader steps it. Every record on the shelf lights up as the server
  * multiplies it in — ALL of them, which is the cost of the privacy and the
  * reason PIR is linear in the database size. The accumulator's bytes churn and
- * stay unreadable. The noise budget falls, measured rather than estimated. And
+ * stay unreadable. The measured noise budget can change at each step. And
  * until the chosen record is folded in, the running ciphertext decrypts to
  * literal zero, which is the most direct way to see that the sum is doing the
  * selecting.
@@ -229,10 +229,10 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
       answer.folded === 0
         ? 'Nothing has been folded in yet.'
         : answer.folded <= indexOfOne(query)
-          ? `The accumulator is a perfectly valid ciphertext of the number zero. Every record so ` +
-            `far was multiplied by an encrypted 0 — the messages cancelled, the noise did not.`
-          : `The accumulator now carries the chosen record, plus every subsequent record times ` +
-            `zero.`
+          ? `The intended partial plaintext is zero. Each included selector encrypts zero, and each ` +
+            `product can still contribute error. The readout below shows what rounding actually decoded.`
+          : `The intended partial plaintext is the chosen record. All other included selectors ` +
+            `encrypt zero. The readout below shows what rounding actually decoded.`
     ),
     el('code', { class: 'code code-dim' }, toHex(serializeCiphertext(s.params, current), 48) + ' …'),
     partialDecryption(lab, current),
@@ -324,8 +324,9 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
       'p',
       {},
       `Decryption computes c0 + c1·s, which equals Delta·m + e modulo q. The signal is a multiple ` +
-        `of Delta; the noise is whatever is left over. Rounding recovers m as long as the noise ` +
-        `stays under half of Delta.`
+        `of Delta. The residual is the signed difference from that signal. The actual decoder ` +
+        `scales the phase by t / q and rounds to the nearest integer modulo t. It recovers m ` +
+        `when the scaled phase is strictly within half a step of m modulo t.`
     ),
     kv([
       ['Delta = floor(q / t)', String(t.delta)],
@@ -333,7 +334,7 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
       ['Delta · m — the signal', String(t.signal)],
       ['c0 + c1·s — what decryption sees', String(t.recovered)],
       ['difference — the noise', String(t.error)],
-      ['ceiling — half of Delta', String(t.ceiling)],
+      ['half the encoded spacing — Delta / 2', String(t.ceiling)],
       [
         'decodes to',
         `${t.decoded} ${t.decoded === t.message ? '(correct)' : '(WRONG — the noise won)'}`,
@@ -343,7 +344,7 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
       'p',
       { class: 'inline-note' },
       `Every one of those numbers comes from the ciphertext currently on screen. Fold more records ` +
-        `and watch the noise line grow while the ceiling stays put.`
+        `and see how the signed residual can grow or shrink while the encoded spacing stays fixed.`
     ),
   ]);
 }
@@ -412,10 +413,10 @@ function mechanismDisclosure(): HTMLElement {
     el(
       'p',
       {},
-      `The noise is the part that does not cancel. Each term contributes R_i · e_i, where e_i is ` +
-        `that ciphertext's own encryption error — including the terms whose message vanished. ` +
-        `That is why the budget falls from the very first record, long before the chosen one is ` +
-        `reached.`
+      `Each term contributes R_i · e_i, where e_i is that ciphertext's own encryption error. ` +
+        `Terms selected by encrypted zero can contribute error before the chosen record is reached. ` +
+        `Signed errors can offset each other, so the measured margin can rise or fall even as the ` +
+        `six-sigma model predicts higher typical noise for a longer fold.`
     ),
   ]);
 }

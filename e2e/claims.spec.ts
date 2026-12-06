@@ -69,6 +69,16 @@ test.describe('the page tells the truth about what it retrieved', () => {
     await openTab(page, /Homomorphic Selection/, '#panel-fold');
     await page.getByRole('button', { name: 'Fold one record' }).click();
     await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText('1 of 64');
+    const fold = page.locator('#panel-fold');
+    await expect(fold).toContainText('The intended partial plaintext is zero', { timeout: 3000 });
+    const identity = fold.locator('details').filter({ hasText: 'Open the decryption identity for one coefficient' });
+    await identity.locator('summary').click();
+    await expect(identity).toContainText('scales the phase by t / q');
+    await expect(identity).toContainText('signed residual can grow or shrink');
+    await identity.locator('summary').click();
+    const selection = fold.locator('details').filter({ hasText: 'Why the sum selects, in three lines' });
+    await selection.locator('summary').click();
+    await expect(selection).toContainText('Signed errors can offset each other');
     await expect(page.locator('#panel-fold')).toContainText('8.49 bits (six-sigma estimate)');
     await expect(page.locator('#panel-fold')).toContainText('independent products and uniform record nibbles');
     await expect.soft(page.locator('#panel-fold')).toContainText('SEAL computes its invariant budget without that expected plaintext', { timeout: 900 });
