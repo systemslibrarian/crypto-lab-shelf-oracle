@@ -148,6 +148,11 @@ export function addCiphertext(p: PirParams, a: Ciphertext, b: Ciphertext): Ciphe
   return { c0: addPoly(a.c0, b.c0, p.q), c1: addPoly(a.c1, b.c1, p.q) };
 }
 
+function roundingResidual(p: PirParams, phase: number, message: number): number {
+  const scaledDifference = (p.t * centerLift(phase, p.q)) / p.q - message;
+  return scaledDifference - p.t * Math.round(scaledDifference / p.t);
+}
+
 /**
  * The invariant noise of a ciphertext, given the plaintext it should hold.
  *
@@ -167,9 +172,7 @@ export function invariantNoise(
   const v = decryptRaw(p, sk, ct);
   let worst = 0;
   for (let i = 0; i < p.n; i += 1) {
-    let d = (p.t * centerLift(v[i], p.q)) / p.q - mod(trueMessage[i], p.t);
-    d -= p.t * Math.round(d / p.t);
-    const abs = Math.abs(d);
+    const abs = Math.abs(roundingResidual(p, v[i], mod(trueMessage[i], p.t)));
     if (abs > worst) worst = abs;
   }
   return worst;
@@ -261,8 +264,8 @@ export interface NoiseTrace {
   readonly recovered: number;
   /** recovered - signal, centre-lifted: the noise, signed. */
   readonly error: number;
-  /** The ceiling: half of Delta. Past this the rounding lands on the wrong m. */
-  readonly ceiling: number;
+  /** Distance with sign from the intended m after scaling, centered modulo t. */
+  readonly roundingResidual: number;
   /** What the coefficient actually decodes to. */
   readonly decoded: number;
 }
@@ -286,7 +289,7 @@ export function traceCoefficient(
     signal,
     recovered,
     error: centerLift(recovered - signal, p.q),
-    ceiling: d / 2,
+    roundingResidual: roundingResidual(p, recovered, message),
     decoded: mod(Math.round((p.t * centerLift(recovered, p.q)) / p.q), p.t),
   };
 }

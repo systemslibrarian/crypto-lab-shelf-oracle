@@ -71,10 +71,16 @@ test.describe('the page tells the truth about what it retrieved', () => {
     await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText('1 of 64');
     const fold = page.locator('#panel-fold');
     await expect(fold).toContainText('The intended partial plaintext is zero', { timeout: 3000 });
+    await expect(fold).toContainText('The currently decoded record bytes are all zero');
+    await expect(fold).toContainText('The direct fold visits every record');
+    await expect(fold).toContainText('the privacy argument relies on decision Ring-LWE');
+    await expect(fold).not.toContainText('valid encryption of nothing');
     const identity = fold.locator('details').filter({ hasText: 'Open the decryption identity for one coefficient' });
     await identity.locator('summary').click();
     await expect(identity).toContainText('scales the phase by t / q');
     await expect(identity).toContainText('signed residual can grow or shrink');
+    await expect(identity).toContainText('Scaled rounding residual modulo t');
+    await expect(identity).toContainText('Strict bound on its magnitude');
     await identity.locator('summary').click();
     const selection = fold.locator('details').filter({ hasText: 'Why the sum selects, in three lines' });
     await selection.locator('summary').click();

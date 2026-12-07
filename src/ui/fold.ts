@@ -241,27 +241,18 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
 
   append(
     root,
-    card('What the server learned', [
-      verdict('pass', [
-        el(
-          'strong',
-          {},
-          `Shelf positions still consistent with everything the server saw: ${s.shelfSize} of ${s.shelfSize}. `
-        ),
-        `The server received ${s.shelfSize} ciphertexts, multiplied each by its own public record, ` +
-          `and added. Nothing in that transcript separates one position from another without the ` +
-          `secret key.`,
+    card('What the server sees', [
+      verdict('info', [
+        el('strong', {}, 'The direct fold visits every record. '),
+        `The server receives ${s.shelfSize} ciphertexts and multiplies each by the corresponding ` +
+          `public record. This reports the work performed and the shape of the transcript.`,
       ]),
       el(
         'p',
         { class: 'callout callout-caveat' },
-        [
-          el('strong', {}, 'Under an assumption, not unconditionally. '),
-          `This is computational privacy: it holds against an adversary who cannot break decision ` +
-            `RLWE at these parameters. Oblivious Shelf and Patron Shield get the same hiding with ` +
-            `no assumption about computing power at all — and pay for it with a second server ` +
-            `that must never collude. That is the trade, and it is on the next tab with numbers.`,
-        ]
+        `For fresh encryption randomness, the privacy argument relies on decision Ring-LWE in the ` +
+          `stated model. Timing and request frequency are still visible. The two-server comparison ` +
+          `uses a different assumption: the two servers must stay separate and never collude.`
       ),
       mechanismDisclosure(),
     ])
@@ -333,8 +324,9 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
       ['m (coefficient 0 of the true partial sum)', String(t.message)],
       ['Delta · m — the signal', String(t.signal)],
       ['c0 + c1·s — what decryption sees', String(t.recovered)],
-      ['difference — the noise', String(t.error)],
-      ['half the encoded spacing — Delta / 2', String(t.ceiling)],
+      ['Signed difference from the encoded signal', String(t.error)],
+      ['Scaled rounding residual modulo t', Number(t.roundingResidual.toPrecision(12)).toString()],
+      ['Strict bound on its magnitude', 'less than 0.5'],
       [
         'decodes to',
         `${t.decoded} ${t.decoded === t.message ? '(correct)' : '(WRONG — the noise won)'}`,
@@ -352,13 +344,16 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
 function partialDecryption(lab: Lab, current: Ciphertext): HTMLElement {
   const s = lab.snapshot();
   const coefficients = decrypt(s.params, s.sk, current);
-  const { bytes } = coefficientsToBytes(coefficients, s.recordBytes);
+  const { bytes, outOfRange } = coefficientsToBytes(coefficients, s.recordBytes);
   const allZero = bytes.every((b) => b === 0);
   return el('div', {}, [
     el('h4', {}, 'Decrypted right now, mid-computation'),
     allZero
-      ? verdict('info', 'All zero bytes. The accumulator holds a valid encryption of nothing.')
+      ? verdict('info', 'The currently decoded record bytes are all zero.')
       : el('code', { class: 'code' }, recordText(bytes) || '(no printable text yet)'),
+    outOfRange
+      ? verdict('fail', `${outOfRange} decoded coefficient(s) are outside the record's nibble range.`)
+      : null,
   ]);
 }
 
@@ -407,8 +402,8 @@ function mechanismDisclosure(): HTMLElement {
       {},
       `Each encrypted term decrypts to R_i · b_i: zero for b_i = 0 and R_index for the single ` +
         `b_i = 1. The server's sum remains a ciphertext; the client decrypts that encrypted result ` +
-        `to recover the record within the valid noise margin. Arithmetic did the selecting without ` +
-        `telling the server which term survived.`
+        `to recover the record within the valid noise margin. The server uses the same arithmetic ` +
+        `for every encrypted selector.`
     ),
     el(
       'p',

@@ -166,8 +166,28 @@ describe('BFV over R_q', () => {
     expect(trace.message).toBe(9);
     expect(trace.signal).toBe(9 * delta(P));
     expect(trace.recovered - trace.signal).toBe(trace.error);
-    expect(Math.abs(trace.error)).toBeLessThan(trace.ceiling);
+    expect(Math.abs(trace.roundingResidual)).toBeLessThan(0.5);
     expect(trace.decoded).toBe(9);
+  });
+
+  it('measures the exact rounding boundary when q is not divisible by t', () => {
+    const params = { n: 2, q: 29, t: 5, eta: 0, coeffsUsed: 2 };
+    const sk = { s: Int8Array.of(0, 0) };
+    const expected = Int32Array.of(4, 0);
+    const trace = traceCoefficient(params, sk, {
+      c0: Int32Array.of(19, 0),
+      c1: Int32Array.of(0, 0),
+    }, expected, 0);
+    expect(trace.error).toBe(-1);
+    expect(trace.roundingResidual).toBeCloseTo(-21 / 29, 14);
+    expect(trace.decoded).toBe(3);
+    const otherDirection = traceCoefficient(params, sk, {
+      c0: Int32Array.of(21, 0),
+      c1: Int32Array.of(0, 0),
+    }, expected, 0);
+    expect(otherDirection.error).toBe(1);
+    expect(otherDirection.roundingResidual).toBeCloseTo(-11 / 29, 14);
+    expect(otherDirection.decoded).toBe(4);
   });
 
   it('invariantNoise is zero-ish for a correct decryption and huge for a wrong one', () => {
