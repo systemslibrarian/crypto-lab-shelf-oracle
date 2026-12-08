@@ -277,7 +277,7 @@ function logOutput(): HTMLElement {
             `Response length is fixed by construction here — the answer is one ciphertext whatever ` +
               `you asked for — and this observer exercise's direct query is one ciphertext per ` +
               `shelf position regardless of which position. The compressed exhibit has a different, ` +
-              `also index-independent shape. That is one metadata channel this design genuinely closes.`,
+              `also index-independent shape. These measurements show fixed payload lengths across selections at the same settings.`,
           ]
         : [
             el('strong', {}, 'The sizes differ across rows. '),
@@ -300,7 +300,7 @@ function claimTable(): HTMLElement {
     [
       'Whether the response length reveals it',
       'Hidden by the protocol',
-      'Direct: one fixed ciphertext. Compressed: four fixed ciphertexts. Stateful: one 512-byte parity. None of those lengths varies with the index; that is construction, not padding.',
+      'Direct: one ciphertext. Compressed: four ciphertexts. Stateful: one 512-byte parity over fixed-size records, each containing a 496-byte padded payload and a 16-byte checksum. Lengths stay constant across indices at fixed parameters.',
     ],
     [
       'Whether the query length reveals it',
@@ -313,7 +313,7 @@ function claimTable(): HTMLElement {
     ['Who is asking', 'NOT hidden', 'Client identity and network address are outside the protocol entirely.'],
     ['The size of the database', 'NOT hidden', 'The shelf is public, and the stateful client streams the entire fixed database during setup.'],
     ['Which records exist at all', 'NOT hidden', 'The server owns the shelf and can enumerate it.'],
-    ['Answer authenticity', 'Not verified', 'The record checksum checks decoding. This PIR construction has no way to authenticate the server’s answer.'],
+    ['Answer authenticity', 'Not verified', 'The unkeyed checksum checks decoding. This lesson does not authenticate the server’s answer.'],
     [
       'Sequence of requested indices',
       'Hidden by the protocol',

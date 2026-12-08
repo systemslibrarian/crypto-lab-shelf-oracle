@@ -936,9 +936,16 @@ test.describe('the negative claim, shown', () => {
       table.locator('tr', { hasText: 'The size of the database' }).locator('.pill-bad')
     ).toContainText('NOT hidden');
     await expect(table.locator('caption')).toContainText('a length that is visible but constant');
+    const responseLength = table.getByRole('row').filter({ hasText: 'Whether the response length reveals it' });
+    await expect(responseLength).toContainText('496-byte padded payload and a 16-byte checksum');
+    await expect(responseLength).toContainText('Lengths stay constant across indices at fixed parameters');
     const authenticity = table.getByRole('row').filter({ hasText: 'Answer authenticity' });
     await expect(authenticity).toContainText('Not verified');
-    await expect(authenticity).toContainText('no way to authenticate');
+    await expect(authenticity).toContainText('The unkeyed checksum checks decoding.');
+    await expect(authenticity).toContainText('This lesson does not authenticate the server’s answer.');
+    const { violations } = await new AxeBuilder({ page }).include('#panel-scope table.data')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations).toEqual([]);
   });
 });
 
