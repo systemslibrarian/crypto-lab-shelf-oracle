@@ -421,22 +421,22 @@ function failureLab(): HTMLElement {
           ])
         : el('p', { class: 'status-line' }, 'No failure raised. Press one of the buttons above.')
     ),
-    disclose('Why a malformed query is not on this list', [
+    disclose('Which query rules does the server check?', [
       el(
         'p',
         {},
-        `This lesson performs no proof that the encrypted selection vector is one-hot; the server ` +
-          `cannot inspect it directly. Send a vector with two ones and the server answers faithfully — you get the ` +
-          `SUM of two records modulo 17, which is neither of them and carries no failure code at ` +
-          `all, because no rule was broken.`
+        `The direct path checks the query length. It does not check that the encrypted vector ` +
+          `selects exactly one record. For a valid-length query the server returns an encrypted ` +
+          `sum. Within the noise margin, the client decrypts it to the corresponding linear ` +
+          `combination modulo 17.`
       ),
       el(
         'p',
         {},
-        `Privacy and authorization are separate properties. A deployment that needs to bound what ` +
-          `a client can extract has to add something — for example a separate zero-knowledge proof ` +
-          `that the encrypted query satisfies an admissibility condition, or a rate limit, ` +
-          `or both. The test suite pins this behaviour so it stays visible.`
+        `Query privacy hides the selection from the server under the stated assumptions. A separate ` +
+          `zero-knowledge proof could establish that a query meets a rule without revealing the ` +
+          `selection. Authorization determines what a client may retrieve. A rate limit controls ` +
+          `request frequency and does not establish either query validity or authorization.`
       ),
     ]),
   ]);

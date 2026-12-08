@@ -704,6 +704,23 @@ test.describe('stateful preprocessing PIR executes the claims it prints', () => 
 });
 
 test.describe('the failure paths fire, and the page names the actual cause', () => {
+  test('query length, validity and authorization describe separate checks', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+    const summary = page.getByText('Which query rules does the server check?', { exact: true });
+    await expect(summary).toBeVisible({ timeout: 2000 });
+    await summary.press('Enter');
+    const explanation = page.locator('details').filter({ has: summary });
+    await expect(explanation).toContainText('checks the query length');
+    await expect(explanation).toContainText('does not check that the encrypted vector selects exactly one record');
+    await expect(explanation).toContainText('the server returns an encrypted sum');
+    await expect(explanation).toContainText('the client decrypts it');
+    await expect(explanation).toContainText('does not establish either query validity or authorization');
+    const result = await new AxeBuilder({ page }).include('#panel-noise')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(result.violations).toEqual([]);
+  });
+
   test('NOISE_BUDGET_EXHAUSTED is real: the same click succeeds at 2^26 and fails at 2^18', async ({
     page,
   }) => {
