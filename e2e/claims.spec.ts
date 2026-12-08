@@ -191,6 +191,18 @@ test.describe('the page tells the truth about what it retrieved', () => {
     const tiles = await page.locator('#panel-server .ct-tile').count();
     expect(tiles).toBe(64);
     expect(whole / one).toBeCloseTo(tiles, 0);
+
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.getByLabel('Shelf length').selectOption('16');
+    await openTab(page, /The Server's View/, '#panel-server');
+    await expect(page.locator('#panel-server .ct-tile')).toHaveCount(16);
+    const smallerQuery = parseBytes(
+      await page
+        .locator('#panel-server dt', { hasText: 'Whole query' })
+        .locator('xpath=following-sibling::dd[1]')
+        .innerText()
+    );
+    expect(smallerQuery / one).toBeCloseTo(16, 0);
   });
 
   test('CROSS-CHECK: the head-to-head upload matches the Server’s View query size', async ({
@@ -928,14 +940,18 @@ test.describe('the negative claim, shown', () => {
       );
     }
 
-    // The table must not contradict itself: the query length is constant across
-    // INDICES (hidden) and simultaneously announces the SHELF SIZE (not hidden).
-    // Those are different facts about the same observable, and an earlier draft
-    // of this table stated them as if they were the same one.
+    // Direct query length reveals shelf size. The fixed comparison routes use
+    // a public catalog size and have their own fixed query shapes.
     await expect(
       table.locator('tr', { hasText: 'The size of the database' }).locator('.pill-bad')
     ).toContainText('NOT hidden');
-    await expect(table.locator('caption')).toContainText('a length that is visible but constant');
+    await expect(table.locator('caption')).toContainText('but constant across indices');
+    await expect(table.locator('caption')).toContainText('scales with shelf size');
+    await expect(table.locator('caption')).toContainText('fixed, public 64-record catalog');
+    const queryLength = table.getByRole('row').filter({ hasText: 'Whether the query length reveals it' });
+    await expect(queryLength).toContainText('one ciphertext per position on the current shelf');
+    await expect(queryLength).toContainText('the compressed route sends four ciphertexts');
+    await expect(queryLength).toContainText('the stateful route sends eight one-byte positions');
     const responseLength = table.getByRole('row').filter({ hasText: 'Whether the response length reveals it' });
     await expect(responseLength).toContainText('496-byte padded payload and a 16-byte checksum');
     await expect(responseLength).toContainText('Lengths stay constant across indices at fixed parameters');

@@ -305,7 +305,7 @@ function claimTable(): HTMLElement {
     [
       'Whether the query length reveals it',
       'Hidden by the protocol',
-      'The observer exercise uses one ciphertext per shelf position. The compressed route uses four fixed query blocks. The stateful route uses exactly eight one-byte positions, one per chunk. All three shapes are fixed for the 64-record catalog, not its index.',
+      'The observer exercise uses one ciphertext per position on the current shelf. For their fixed 64-record catalog, the compressed route sends four ciphertexts and the stateful route sends eight one-byte positions, one per chunk. Changing the index at fixed settings leaves each query length unchanged.',
     ],
     ['That a query happened', 'NOT hidden', 'The request is visible to anyone on the path.'],
     ['When it happened', 'NOT hidden', 'Timing is a deployment concern: batching or a fixed schedule, not PIR.'],
@@ -324,10 +324,9 @@ function claimTable(): HTMLElement {
     el(
       'caption',
       {},
-      'What single-server PIR hides, what it does not, and which of those come from the ' +
-        'construction rather than from how it is deployed. For query privacy, ask about ' +
-        'the INDEX: a length that is visible but constant reveals nothing about which record ' +
-        'was asked for, even though it does reveal how many there are.'
+      'What each single-server PIR exercise hides. At fixed settings, a length that is visible ' +
+        'but constant across indices does not identify the requested record. The direct query length ' +
+        'scales with shelf size. The compressed and stateful exercises use a fixed, public 64-record catalog.'
     ),
     el(
       'thead',
