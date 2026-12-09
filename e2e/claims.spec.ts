@@ -252,6 +252,25 @@ test.describe('the page tells the truth about what it retrieved', () => {
     await expect(note).toContainText('208.0 KiB');
   });
 
+  test('the XOR traffic explanation includes both servers and excludes network timing', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    const panel = page.locator('#panel-versus');
+    const explanation = panel.locator('details').filter({ hasText: 'Why the two-server' });
+    await explanation.locator('summary').click();
+    await expect(explanation).toContainText('Each XOR server receives one mask');
+    await expect(explanation).toContainText('16 B of query payload');
+    await expect(explanation).toContainText('1.0 KiB of reply payload');
+    await expect(panel.locator('p').filter({ hasText: 'And the timings are browser timings' }))
+      .toContainText('Network transfer and parallel-server latency are outside the measurement');
+
+    await openTab(page, /The Shelf/, '#panel-shelf');
+    await page.selectOption('#shelf-size', '32');
+    await openTab(page, /One Server vs Two/, '#panel-versus');
+    await expect(explanation).toContainText('8 B of query payload');
+    await expect(explanation).toContainText('1.0 KiB of reply payload');
+  });
+
   test('the collusion attack names the position that was actually selected', async ({ page }) => {
     await boot(page);
     await page.locator('#panel-shelf .shelf-item').nth(41).click();

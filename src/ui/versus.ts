@@ -276,10 +276,11 @@ function collusionOutput(): HTMLElement {
   ]);
 }
 
-function honestyNotes({ shelfSize, params }: ReturnType<Lab['snapshot']>): HTMLElement {
+function honestyNotes({ shelfSize, recordBytes, params }: ReturnType<Lab['snapshot']>): HTMLElement {
   const polynomialBytes = Math.ceil(params.n * bitsPerCoefficient(params.q) / 8);
   const uncompressedUpload = shelfSize * ciphertextBytes(params);
   const seededUpload = shelfSize * (polynomialBytes + 32);
+  const maskBytes = Math.ceil(shelfSize / 8);
 
   return el('div', {}, [
     el(
@@ -313,18 +314,20 @@ function honestyNotes({ shelfSize, params }: ReturnType<Lab['snapshot']>): HTMLE
         el('strong', {}, 'And the timings are browser timings. '),
         `Both protocols run as ordinary JavaScript in one tab, on whatever machine you are reading ` +
           `this on. This direct comparison uses schoolbook O(n²) record products; the separate ` +
-          `expansion path uses an exact two-prime NTT/CRT for dense key-switch products. Treat the ` +
-          `absolute timings as anecdote.`,
+        `expansion path uses an exact two-prime NTT/CRT for dense key-switch products. The XOR server ` +
+        `time covers both reply calculations run one after the other in this browser. Network transfer ` +
+        `and parallel-server latency are outside the measurement.`,
       ]
     ),
-    disclose('Why the two-server scheme is cheaper, and why that is not the end of it', [
+    disclose('Why the two-server route sends fewer bytes here', [
       el(
         'p',
         {},
-        `XOR PIR moves one bit of query per record and one record-sized reply per server. RLWE PIR ` +
-          `moves a whole ciphertext per record and gets a whole ciphertext back, and a ciphertext ` +
-          `is thousands of times larger than the bit it encrypts. That expansion factor is what ` +
-          `lattice encryption costs.`
+        `Each XOR server receives one mask with one bit per shelf position and sends one ` +
+          `record-sized reply. Across both servers the client sends ${formatBytes(2 * maskBytes)} ` +
+          `of query payload and receives ${formatBytes(2 * recordBytes)} of reply payload. ` +
+          `The direct RLWE route sends one ciphertext per position and receives one ciphertext. ` +
+          `These counts cover the lesson's payloads before transport framing.`
       ),
       el(
         'p',

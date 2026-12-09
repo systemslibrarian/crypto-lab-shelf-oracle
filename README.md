@@ -191,8 +191,13 @@ Measured in-page, on the reader's own machine, at the shipped defaults (`n = 102
 | Client work | ~50 ms | ~0.1 ms |
 | Server work | ~80 ms | ~0.6 ms |
 | Shelf scan | 64 record products | 64 mask bits checked per server, about 32 records XORed on average |
-| Privacy | computational (RLWE) | information-theoretic |
+| Privacy | computational (RLWE) | information-theoretic with non-colluding servers |
 | Trust assumption | none between operators | the two must never collude |
+
+The XOR totals include an 8-byte mask sent to each of the two servers and a
+512-byte reply from each. The server-work time sums both reply calculations,
+which run sequentially in the browser. The byte counts exclude transport
+framing, and the timings exclude network transfer and parallel-server latency.
 
 That table is the original 64-record **direct** baseline at its default 26-bit modulus. The separate Compressed Query exhibit compares both routes over all 64 records at the expansion path's 27-bit modulus. A ciphertext is 6,912 bytes: the 64-ciphertext direct query is 442,368 bytes, while four fixed compressed-query blocks total 27,648 bytes. Four binary Galois keys serialize to 746,520 reusable setup bytes, so the first compressed upload totals 774,168 bytes and cumulative compressed upload becomes smaller on query two. The direct response is 6,912 bytes; the compressed server returns four fixed responses totaling 27,648 bytes so response shape does not reveal the selected block. Both routes still perform 64 record products. Those figures are derived from actual serialized buffers; the exhibit separately measures the reader's timings and noise. Seeded compression of the uniform ciphertext half remains unimplemented. With the direct baseline's 26-bit coefficients, replacing each 3,328-byte c1 with a separate 32-byte public seed would leave 215,040 bytes of query payload instead of 425,984, before framing. The encryption error still requires private randomness, and the reproducible lab seed also controls the key.
 
