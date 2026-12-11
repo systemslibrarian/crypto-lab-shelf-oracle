@@ -1,6 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('the introduction scopes protocol privacy and reproducible classroom draws', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('./');
+  const intro = page.getByRole('complementary', { name: 'Why it matters' });
+  await expect(intro).toContainText('uniform random masks and two non-colluding servers');
+  await expect(intro).toContainText('the same query distribution for every selected record');
+  await expect(intro).toContainText('seeded classroom draws that a published seed can reproduce');
+  await expect(page.locator('.intro')).toContainText("under the protocol's stated assumptions");
+  const scan = await new AxeBuilder({ page }).include('.cl-hero-why').include('.intro')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('Run both keeps keyboard focus through a failed comparison and retry', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('./');

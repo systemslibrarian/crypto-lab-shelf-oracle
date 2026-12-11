@@ -166,10 +166,11 @@
         <aside class="cl-hero-why" aria-label="Why it matters">
           <span class="cl-hero-why-label">WHY IT MATTERS</span>
           <p class="cl-hero-why-text">
-            Two-server PIR gives you privacy no computer can break — as long as the two operators
-            never compare notes. Removing that assumption is possible, and this is what removing it
-            costs. The BFV paths scan every record and spend a finite noise budget; the stateful path
-            instead streams the public database during setup and retains private one-use state.
+            With uniform random masks and two non-colluding servers, the XOR protocol gives each
+            server the same query distribution for every selected record. The browser uses seeded
+            classroom draws that a published seed can reproduce. Single-server routes use different
+            assumptions. The BFV paths scan every record and spend a finite noise budget. The
+            stateful path streams the public database during setup and retains private one-use state.
           </p>
         </aside>
       </div>
@@ -178,8 +179,8 @@
         <h2>What this is, in plain language</h2>
         <p>
           A library catalog can answer <strong>which book do you want?</strong> only by learning the
-          answer. <strong>Private information retrieval</strong> is the trick that breaks that rule:
-          you get the record you asked for, and the server never learns which one it was.
+          answer. <strong>Private information retrieval</strong> lets a client retrieve a record
+          while hiding its index from a server under the protocol's stated assumptions.
         </p>
         <p>
           The classic way to do it needs <strong>two</strong> servers that never talk to each other.
