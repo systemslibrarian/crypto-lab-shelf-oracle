@@ -10,7 +10,7 @@ Live demo: **https://systemslibrarian.github.io/crypto-lab-shelf-oracle/**
 
 A library catalog ordinarily answers *which book do you want?* by learning the answer. **Private information retrieval (PIR)** changes that interface: under an explicit security model and its assumptions, the client gets the requested record without revealing its index to the server.
 
-The classic information-theoretic route shown here needs **two** servers that never collude. This lab also demonstrates computational routes with **one**.
+The classic XOR route gives information-theoretic query privacy with uniform masks and **two** servers that never collude. This lab also demonstrates computational routes with **one**.
 
 **The construction.** Single-server computational PIR in the style of **SealPIR** — Sebastian Angel, Hao Chen, Kim Laine and Srinath Setty, *PIR with Compressed Queries and Amortized Query Processing*, IEEE Symposium on Security and Privacy, 2018. The mature baseline uses the direct one-hot form:
 
@@ -86,7 +86,7 @@ You can: pick any of 64 books; watch the encrypted selection vector be built and
 
 The threat models, failure states and recovery boundaries.
 
-**Who the adversary is.** An *honest-but-curious* server that follows the selected protocol and tries to learn the index from what it receives, plus a *passive network observer* that sees traffic but no plaintext. Privacy against the server is **computational**. The BFV routes rest on decision-RLWE, with the compressed route's additional circular-security assumption; the stateful route rests on pseudorandom secret coordinates and correct one-use client state. These are separate models, not interchangeable evidence.
+**Who the adversary is.** An *honest-but-curious* server that follows the selected protocol and tries to learn the index from what it receives, plus a *passive network observer* that sees traffic but no plaintext. The single-server routes make computational privacy claims. The BFV routes rest on decision-RLWE, with the compressed route's additional circular-security assumption. The stateful route depends on pseudorandom secret coordinates and correct one-use client state. In the two-server XOR protocol, each non-colluding server sees the same query distribution for every position when the masks are uniform. The browser uses a seeded ChaCha20 stream for these classroom draws, so anyone with the pinned seed can reproduce them.
 
 **What breaks it.**
 
@@ -116,7 +116,7 @@ Single-server PIR is a live research and deployment area, not a museum piece.
 - **Piano** (Zhou–Park–Shi–Zheng, [ePrint 2023/452](https://eprint.iacr.org/2023/452), major revision 12 November 2023; IEEE S&P 2024) builds sublinear-time preprocessing PIR from PRFs. This lab implements a bounded, inspectable adaptation of its current primary/backup-hint idea. It does not copy the paper's asymptotic guarantees, benchmark results, larger parameter choices, pipelining or separate dynamic-database construction.
 - **Doubly efficient PIR is a different preprocessing model.** For any constant `ε > 0`, Lin, Mook and Wichs [construct an unkeyed Ring-LWE scheme](https://doi.org/10.1137/23M1598507) with deterministic server preprocessing, `O(N^(1+ε))` preprocessing time and size, polylogarithmic online query work and communication, and `O(N^ε)` updates (STOC 2023; SIAM *Journal on Computing*, published 5 March 2026). Shelf Oracle implements none of that machinery: its Piano-style state is client-specific, its server's `ProcessDB` is identity/none, and every database update invalidates the whole teaching epoch. The Lin–Mook–Wichs result is included to prevent the two models from being credited to each other.
 - **OnionPIR** and the **Spiral** family push the same line further with better rate and smaller responses.
-- **Two-server, information-theoretic PIR** (Chor–Goldreich–Kushilevitz–Sudan, FOCS 1995) remains active and practical; it is not obsolete, it simply buys its unconditional privacy with a non-collusion assumption. This lab implements it too, so the comparison can be measured rather than asserted.
+- **Two-server, information-theoretic PIR** (Chor–Goldreich–Kushilevitz–Sudan, FOCS 1995) remains active and practical; it is not obsolete, its information-theoretic guarantee assumes uniform masks and non-colluding servers. This lab implements it too, so the comparison can be measured rather than asserted.
 - The underlying homomorphic encryption is deployed at scale — Microsoft SEAL, OpenFHE, Lattigo — in private set intersection, encrypted database queries and privacy-preserving telemetry.
 - The library-privacy framing is not decorative. What patrons read is sensitive metadata, and the profession has defended it for a long time; PIR is one of the few mechanisms that lets a catalog answer a question it is not allowed to remember.
 
@@ -191,7 +191,7 @@ Measured in-page, on the reader's own machine, at the shipped defaults (`n = 102
 | Client work | ~50 ms | ~0.1 ms |
 | Server work | ~80 ms | ~0.6 ms |
 | Shelf scan | 64 record products | 64 mask bits checked per server, about 32 records XORed on average |
-| Privacy | computational (RLWE) | information-theoretic with non-colluding servers |
+| Privacy | computational (RLWE) | information-theoretic with uniform masks and non-colluding servers |
 | Trust assumption | none between operators | the two must never collude |
 
 The XOR totals include an 8-byte mask sent to each of the two servers and a

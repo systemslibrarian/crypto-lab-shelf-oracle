@@ -104,8 +104,14 @@ export function renderVersus(root: HTMLElement, lab: Lab): void {
       el('div', { class: 'controls' }, [
         el(
           'button',
-          { class: 'btn btn-primary', type: 'button', 'data-role': 'run', disabled: state.running },
-          state.running ? 'Running…' : 'Run both'
+          {
+            class: 'btn btn-primary',
+            type: 'button',
+            'data-role': 'run',
+            'aria-busy': state.running ? 'true' : undefined,
+            'aria-disabled': state.running ? 'true' : undefined,
+          },
+          'Run both'
         ),
         el(
           'button',
@@ -175,7 +181,7 @@ function output(lab: Lab): HTMLElement {
     [
       'Privacy',
       'Computational — decision RLWE',
-      'Information-theoretic with non-colluding servers',
+      'Information-theoretic with uniform masks and non-colluding servers',
       'b',
     ],
     costRow('Upload per query', a.uploadBytes, b.uploadBytes, formatBytes),
@@ -317,6 +323,16 @@ function honestyNotes({ shelfSize, recordBytes, params }: ReturnType<Lab['snapsh
         `expansion path uses an exact two-prime NTT/CRT for dense key-switch products. The XOR server ` +
         `time covers both reply calculations run one after the other in this browser. Network transfer ` +
         `and parallel-server latency are outside the measurement.`,
+      ]
+    ),
+    el(
+      'p',
+      { class: 'callout callout-caveat' },
+      [
+        el('strong', {}, 'The privacy comparison describes the protocol model. '),
+        'Uniform masks give each non-colluding XOR server the same query distribution for every position. ' +
+          'This browser uses a seeded ChaCha20 stream for classroom draws. ' +
+          'A published classroom seed makes those draws reproducible.'
       ]
     ),
     disclose('Why the two-server route sends fewer bytes here', [
