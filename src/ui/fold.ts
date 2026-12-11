@@ -37,12 +37,15 @@ import { serializeCiphertext } from '../pir/serialize';
  * At the end, one decryption produces a record the server never identified.
  */
 
+const DECODE_INTERRUPTED = 'The record checksum could not be completed. Choose Start over to try again.';
+
 interface PanelState {
   query: PirQuery | null;
   answer: AnswerState | null;
   history: number[];
   finished: boolean;
   decoded: Awaited<ReturnType<typeof decodeAnswer>> | null;
+  decodeInterrupted: boolean;
   busy: boolean;
   retired: string | null;
   /** Monotonic identity for the exact shelf/selection run allowed to finish. */
@@ -55,6 +58,7 @@ const state: PanelState = {
   history: [],
   finished: false,
   decoded: null,
+  decodeInterrupted: false,
   busy: false,
   retired: null,
   generation: 0,
@@ -80,6 +84,7 @@ export function resetFold(reason?: string): void {
   state.history = [];
   state.finished = false;
   state.decoded = null;
+  state.decodeInterrupted = false;
 }
 
 export function renderFold(root: HTMLElement, lab: Lab): void {
@@ -114,7 +119,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
             class: 'btn btn-primary',
             type: 'button',
             'data-role': 'step',
-            disabled: state.finished || state.busy,
+            'aria-disabled': state.finished || state.busy ? 'true' : undefined,
           },
           'Fold one record'
         ),
@@ -124,7 +129,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
             class: 'btn',
             type: 'button',
             'data-role': 'step8',
-            disabled: state.finished || state.busy,
+            'aria-disabled': state.finished || state.busy ? 'true' : undefined,
           },
           'Fold eight'
         ),
@@ -134,7 +139,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
             class: 'btn',
             type: 'button',
             'data-role': 'all',
-            disabled: state.finished || state.busy,
+            'aria-disabled': state.finished || state.busy ? 'true' : undefined,
           },
           'Fold the rest'
         ),
@@ -260,7 +265,9 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
 
   announce(
     root,
-    state.decoded
+    state.decodeInterrupted
+      ? DECODE_INTERRUPTED
+      : state.decoded
       ? state.decoded.failure
         ? `${state.decoded.failure.code}. The teaching decoder flagged the response.`
         : `Retrieved position ${s.selectedIndex}: ${s.entries[s.selectedIndex].title}. ` +
@@ -360,6 +367,12 @@ function partialDecryption(lab: Lab, current: Ciphertext): HTMLElement {
 function finalOutput(lab: Lab): HTMLElement {
   const s = lab.snapshot();
   const decoded = state.decoded;
+  if (state.decodeInterrupted) {
+    return el('div', { 'data-role': 'final' }, [
+      el('h4', {}, 'The answer, decrypted'),
+      verdict('fail', DECODE_INTERRUPTED),
+    ]);
+  }
   if (!decoded) {
     return el('p', { class: 'status-line' }, 'Decoding…');
   }
@@ -471,11 +484,15 @@ async function advance(root: HTMLElement, lab: Lab, count: number): Promise<void
   if (state.finished) {
     redraw(root, lab);
     await nextFrame();
-    const decoded = await decodeAnswer(s.params, s.sk, current, s.recordBytes, expected);
-    // Selection, shelf, modulus, record-size, seed and reset changes all retire
-    // the captured run. Never attach its bytes to the newer live snapshot.
-    if (generation !== state.generation) return;
-    state.decoded = decoded;
+    try {
+      const decoded = await decodeAnswer(s.params, s.sk, current, s.recordBytes, expected);
+      // Never attach evidence from a retired run to the newer live snapshot.
+      if (generation !== state.generation) return;
+      state.decoded = decoded;
+    } catch {
+      if (generation !== state.generation) return;
+      state.decodeInterrupted = true;
+    }
   }
   redraw(root, lab);
 }
