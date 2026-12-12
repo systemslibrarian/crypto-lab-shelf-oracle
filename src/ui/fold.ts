@@ -96,7 +96,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
   const answer = state.answer as AnswerState;
   const current = finishAnswer(s.params, answer);
   const expected = partialMessage(s.params, s.plaintexts, query.plainSelection, answer.folded);
-  const measured = noiseBudgetBits(s.params, s.sk, current, expected);
+  const measured = answer.folded === 0 ? null : noiseBudgetBits(s.params, s.sk, current, expected);
   const ceiling = maxBudgetBits(s.params);
 
   clear(root);
@@ -201,9 +201,11 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
   append(
     root,
     card('The noise budget, measured', [
-      budgetMeter(measured, ceiling),
+      measured === null
+        ? el('p', { class: 'inline-note' }, 'The accumulator is empty. Fold a record to measure the rounding margin.')
+        : budgetMeter(measured, ceiling),
       kv([
-        ['Measured budget', `${measured.toFixed(2)} bits`],
+        ['Measured budget', measured === null ? 'Not measured yet' : `${measured.toFixed(2)} bits`],
         ['Ceiling for this modulus', `${ceiling.toFixed(2)} bits (log2 of Delta)`],
         [
           'Heuristic prediction',
@@ -223,7 +225,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
           `products and uniform record nibbles as modeling assumptions. Check the decoded record and ` +
           `its checksum for the result of this run.`
       ),
-      traceTable(lab, current, expected),
+      measured === null ? null : traceTable(lab, current, expected),
     ])
   );
 
@@ -239,8 +241,8 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
           : `The intended partial plaintext is the chosen record. All other included selectors ` +
             `encrypt zero. The readout below shows what rounding actually decoded.`
     ),
-    el('code', { class: 'code code-dim' }, toHex(serializeCiphertext(s.params, current), 48) + ' …'),
-    partialDecryption(lab, current),
+    measured === null ? null : el('code', { class: 'code code-dim' }, toHex(serializeCiphertext(s.params, current), 48) + ' …'),
+    measured === null ? null : partialDecryption(lab, current),
     answer.folded === s.shelfSize ? finalOutput(lab) : null,
   ]));
 
@@ -265,7 +267,9 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
 
   announce(
     root,
-    state.decodeInterrupted
+    measured === null
+      ? 'No records folded. Rounding margin has not been measured.'
+      : state.decodeInterrupted
       ? DECODE_INTERRUPTED
       : state.decoded
       ? state.decoded.failure

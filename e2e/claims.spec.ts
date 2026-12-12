@@ -121,7 +121,7 @@ test.describe('the page tells the truth about what it retrieved', () => {
 
     await openTab(page, /Noise Exhaustion/, '#panel-noise');
     const noiseCeiling = await page
-      .locator('#panel-noise dt', { hasText: 'Fresh budget ceiling' })
+      .locator('#panel-noise dt', { hasText: 'Budget display cap for this modulus' })
       .locator('xpath=following-sibling::dd[1]')
       .innerText();
 

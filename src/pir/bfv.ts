@@ -199,15 +199,14 @@ export function noiseBudgetBits(
 /**
  * The ceiling the meter is drawn against: log2(Delta), where Delta = floor(q/t).
  *
- * Delta is exactly the room one plaintext coefficient has before it collides
- * with its neighbour, so log2(Delta) is the most budget the modulus can offer.
+ * Delta is the integer step used to embed plaintext coefficients. This lab
+ * uses log2(Delta) as its display cap; the residual defines the actual margin.
  *
  * A FRESH CIPHERTEXT DOES NOT REACH IT, and that is worth seeing rather than
  * smoothing over: encryption samples its own error, so at the shipped
  * parameters a brand-new ciphertext measures about 16.5 bits against a 21.91-bit
  * ceiling — roughly five bits already spent before the server does anything at
- * all. The one thing that DOES read at the ceiling is an empty accumulator,
- * which holds no error because it holds nothing.
+ * all. The fold UI withholds the measurement for an empty accumulator.
  */
 export function maxBudgetBits(p: PirParams): number {
   return Math.log2(delta(p));

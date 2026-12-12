@@ -8,6 +8,10 @@ test('the fold reports a checksum interruption and can be restarted from the key
   const panel = page.locator('#panel-fold');
   const fold = panel.getByRole('button', { name: 'Fold the rest' });
   const reset = panel.getByRole('button', { name: 'Start over' });
+  const meter = panel.getByRole('meter', { name: 'Remaining noise budget in bits' });
+  await expect(panel).toContainText('Fold a record to measure the rounding margin.');
+  await expect(meter).toHaveCount(0);
+  await expect(panel.getByText('Open the decryption identity for one coefficient')).toHaveCount(0);
 
   await page.evaluate(() => {
     const digest = crypto.subtle.digest.bind(crypto.subtle);
@@ -27,6 +31,8 @@ test('the fold reports a checksum interruption and can be restarted from the key
   await fold.press('Enter');
   await expect(page.locator('body')).toHaveAttribute('data-fold-digests', '1');
   await expect(panel.getByText('Decoding…', { exact: true })).toBeVisible();
+  await expect(meter).toBeVisible();
+  await expect(panel.getByText('Open the decryption identity for one coefficient')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('body')).toHaveAttribute('data-fold-digests', '1');
   await page.evaluate(() => document.dispatchEvent(new Event('finish-fold-digest')));
@@ -39,6 +45,7 @@ test('the fold reports a checksum interruption and can be restarted from the key
   await reset.press('Enter');
   await expect(reset).toBeFocused();
   await expect(fold).toBeEnabled();
+  await expect(meter).toHaveCount(0);
   await fold.press('Enter');
   await expect(panel.locator('[data-role="final"] .verdict-pass')).toContainText('Record checksum matches');
   await expect(fold).toBeFocused();

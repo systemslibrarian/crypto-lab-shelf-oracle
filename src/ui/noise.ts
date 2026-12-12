@@ -203,7 +203,7 @@ export function renderNoise(root: HTMLElement, lab: Lab): void {
         ['128-bit ceiling for this n', assessment.ceiling128 === null ? 'not tabulated' : String(assessment.ceiling128)],
         ['Secret distribution', 'uniform ternary'],
         ['Error distribution', `centred binomial, eta = ${s.params.eta}, sigma = ${Math.sqrt(s.params.eta / 2).toFixed(3)}`],
-        ['Fresh budget ceiling', `${maxBudgetBits(s.params).toFixed(2)} bits`],
+        ['Budget display cap for this modulus', `${maxBudgetBits(s.params).toFixed(2)} bits`],
       ]),
       el(
         'p',

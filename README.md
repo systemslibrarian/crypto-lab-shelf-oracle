@@ -219,7 +219,7 @@ These are formula and serialized-buffer counts, not browser timings. The wire nu
 
 The fold trace shows both the signed difference from the encoded signal `Δ·m` and the scaled rounding residual, centered modulo `t`. The strict half-step test applies to the scaled residual. Printing all-zero decoded bytes during a fold reports the current readout and carries no claim about the ciphertext's provenance.
 
-Noise budget at those defaults: the ceiling is `log2(⌊q/t⌋) = 21.91` bits, a freshly encrypted record measures about **16.5** bits — encryption spends roughly five bits on its own sampled error before the server does anything — and the finished 64-record answer measures about **7.6**. At `q = 2¹⁸` the same query exhausts and the page says so through the record’s unkeyed checksum, coefficient checks and measured margin.
+At those defaults the budget display is capped at `log2(⌊q/t⌋) = 21.91` bits. An empty fold has no measured margin or decryption readout. A freshly encrypted record measures about **16.5** bits because encryption adds sampled error, and the finished 64-record answer measures about **7.6** in the example. At `q = 2¹⁸` the same query exhausts and the page says so through the record’s unkeyed checksum, coefficient checks and measured margin.
 
 ---
 
