@@ -945,6 +945,11 @@ test.describe('the negative claim, shown', () => {
     // The property the construction genuinely provides: fixed sizes.
     expect(new Set(uploads).size).toBe(1);
     expect(new Set(downloads).size).toBe(1);
+    expect(parseBytes(uploads[0])).toBe(425_984);
+    expect(parseBytes(downloads[0])).toBe(6_656);
+    expect(times[0]).toBe(0);
+    await expect(page.locator('#panel-scope')).toContainText('No packets are sent.');
+
     await expect(page.locator('#panel-scope [data-role="log"] .verdict-pass')).toContainText(
       'Every row is the same size'
     );
@@ -956,6 +961,34 @@ test.describe('the negative claim, shown', () => {
     );
   });
 
+  test('clearing the observer log retires a query waiting to start', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /What It Does Not Hide/, '#panel-scope');
+    const panel = page.locator('#panel-scope');
+    await page.evaluate(() => {
+      const request = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => {
+        window.requestAnimationFrame = request;
+        window.addEventListener('resume-observer-query', () => request(callback), { once: true });
+        return 0;
+      };
+    });
+
+    const query = panel.getByRole('button', { name: /Query position/ });
+    await query.press('Enter');
+    await expect(panel.getByRole('status')).toHaveText('Running a query.');
+    await panel.getByRole('button', { name: 'Clear the log' }).press('Enter');
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      window.dispatchEvent(new Event('resume-observer-query'));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
+    }));
+    await expect(panel.getByRole('status')).toHaveText('The observer has seen no queries yet.');
+    await expect(panel.locator('[data-role="log"] tbody tr')).toHaveCount(0);
+    await expect(query).toBeEnabled();
+    await query.press('Enter');
+    await expect(panel.locator('[data-role="log"] tbody tr')).toHaveCount(1);
+  });
+
   test('the claim table marks occurrence and timing as not hidden', async ({ page }) => {
     await boot(page);
     await openTab(page, /What It Does Not Hide/, '#panel-scope');
@@ -965,12 +998,7 @@ test.describe('the negative claim, shown', () => {
         'NOT hidden'
       );
     }
-    for (const property of [
-      'Which record was requested',
-      'Whether the response length reveals it',
-      'Whether the query length reveals it',
-      'Sequence of requested indices',
-    ]) {
+    for (const property of ['Which record was requested', 'Sequence of requested indices']) {
       await expect(table.locator('tr', { hasText: property }).locator('.pill-ok')).toContainText(
         'Hidden by the protocol'
       );
@@ -984,13 +1012,21 @@ test.describe('the negative claim, shown', () => {
     await expect(table.locator('caption')).toContainText('but constant across indices');
     await expect(table.locator('caption')).toContainText('scales with shelf size');
     await expect(table.locator('caption')).toContainText('fixed, public 64-record catalog');
-    const queryLength = table.getByRole('row').filter({ hasText: 'Whether the query length reveals it' });
+    const queryLength = table.getByRole('row').filter({ hasText: 'Query length' });
     await expect(queryLength).toContainText('one ciphertext per position on the current shelf');
     await expect(queryLength).toContainText('the compressed route sends four ciphertexts');
     await expect(queryLength).toContainText('the stateful route sends eight one-byte positions');
-    const responseLength = table.getByRole('row').filter({ hasText: 'Whether the response length reveals it' });
+    const responseLength = table.getByRole('row').filter({ hasText: 'Response length' });
     await expect(responseLength).toContainText('496-byte padded payload and a 16-byte checksum');
     await expect(responseLength).toContainText('Lengths stay constant across indices at fixed parameters');
+    for (const row of [queryLength, responseLength]) {
+      await expect(row).toContainText('Visible, fixed across indices');
+    }
+    await expect(table.getByRole('row', { name: /Sequence of requested indices/ }))
+      .toContainText('A pinned classroom seed reproduces these draws and the key.');
+    await expect(table.getByRole('row', { name: /Query validity and authorization/ }))
+      .toContainText('Not verified');
+
     const authenticity = table.getByRole('row').filter({ hasText: 'Answer authenticity' });
     await expect(authenticity).toContainText('Not verified');
     await expect(authenticity).toContainText('The unkeyed checksum checks decoding.');

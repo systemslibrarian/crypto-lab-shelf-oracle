@@ -40,12 +40,12 @@ interface Observation {
 
 interface PanelState {
   log: Observation[];
-  running: boolean;
+  pendingQuery: symbol | null;
   startedAt: number | null;
   retired: string | null;
 }
 
-const state: PanelState = { log: [], running: false, startedAt: null, retired: null };
+const state: PanelState = { log: [], pendingQuery: null, startedAt: null, retired: null };
 
 /**
  * Clear the observer log, and REMEMBER WHY.
@@ -57,7 +57,8 @@ const state: PanelState = { log: [], running: false, startedAt: null, retired: n
  */
 export function resetScope(reason?: string): void {
   // `|| state.retired` so a second change updates the reason, not just the first.
-  if (state.log.length || state.retired) state.retired = reason ?? null;
+  if (state.log.length || state.pendingQuery || state.retired) state.retired = reason ?? null;
+  state.pendingQuery = null;
   state.log = [];
   state.startedAt = null;
 }
@@ -72,19 +73,19 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
       el(
         'p',
         { class: 'lede' },
-        `Run some queries. The observer below is not the server and has no secret key — it sees ` +
-          `only what a router sees: that a request went out, when, and how big it was. Watch which ` +
-          `columns change.`
+        `Run local queries to model what a passive observer could see: request times and message ` +
+          `sizes. No packets are sent. The table counts serialized protocol bytes, without network ` +
+          `framing. The book column shows the client’s selection for comparison.`
       ),
       el('div', { class: 'controls' }, [
         el(
           'button',
-          { class: 'btn btn-primary', type: 'button', 'data-role': 'query-random', disabled: state.running },
+          { class: 'btn btn-primary', type: 'button', 'data-role': 'query-random', disabled: state.pendingQuery !== null },
           'Query a random book'
         ),
         el(
           'button',
-          { class: 'btn', type: 'button', 'data-role': 'query-selected', disabled: state.running },
+          { class: 'btn', type: 'button', 'data-role': 'query-selected', disabled: state.pendingQuery !== null },
           `Query position ${s.selectedIndex} again`
         ),
         el('button', { class: 'btn', type: 'button', 'data-role': 'clear-log' }, 'Clear the log'),
@@ -208,19 +209,19 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
 
   announce(
     root,
-    state.running
+    state.pendingQuery
       ? 'Running a query.'
       : state.log.length === 0
         ? 'The observer has seen no queries yet.'
         : `The observer has seen ${state.log.length} quer${state.log.length === 1 ? 'y' : 'ies'}, ` +
-          `every one the same size and each at a different time.`
+          `with request times and serialized sizes in the log.`
   );
 
   bind(root, lab);
 }
 
 function logOutput(): HTMLElement {
-  if (state.running) return el('p', { class: 'status-line' }, 'Running a query…');
+  if (state.pendingQuery) return el('p', { class: 'status-line' }, 'Running a query…');
   if (state.log.length === 0) {
     return state.retired
       ? verdict('info', [
@@ -246,7 +247,7 @@ function logOutput(): HTMLElement {
       {},
       el('tr', {}, [
         el('th', { class: 'num' }, '#'),
-        el('th', { class: 'num' }, 'At (ms)'),
+        el('th', { class: 'num' }, 'Local request time (ms)'),
         el('th', { class: 'num' }, 'Uploaded'),
         el('th', { class: 'num' }, 'Downloaded'),
         el('th', {}, 'Book (not observable)'),
@@ -298,13 +299,13 @@ function claimTable(): HTMLElement {
   const rows: Array<[string, string, string]> = [
     ['Which record was requested', 'Hidden by the protocol', 'The direct path relies on decision RLWE; the compressed path additionally publishes key-dependent evaluation material and relies on the stated circular-security assumption. The bounded stateful path relies on secret PRF-defined hints, one-time refresh state and its stated distinct-target model.'],
     [
-      'Whether the response length reveals it',
-      'Hidden by the protocol',
+      'Response length',
+      'Visible, fixed across indices',
       'Direct: one ciphertext. Compressed: four ciphertexts. Stateful: one 512-byte parity over fixed-size records, each containing a 496-byte padded payload and a 16-byte checksum. Lengths stay constant across indices at fixed parameters.',
     ],
     [
-      'Whether the query length reveals it',
-      'Hidden by the protocol',
+      'Query length',
+      'Visible, fixed across indices',
       'The observer exercise uses one ciphertext per position on the current shelf. For their fixed 64-record catalog, the compressed route sends four ciphertexts and the stateful route sends eight one-byte positions, one per chunk. Changing the index at fixed settings leaves each query length unchanged.',
     ],
     ['That a query happened', 'NOT hidden', 'The request is visible to anyone on the path.'],
@@ -313,11 +314,12 @@ function claimTable(): HTMLElement {
     ['Who is asking', 'NOT hidden', 'Client identity and network address are outside the protocol entirely.'],
     ['The size of the database', 'NOT hidden', 'The shelf is public, and the stateful client streams the entire fixed database during setup.'],
     ['Which records exist at all', 'NOT hidden', 'The server owns the shelf and can enumerate it.'],
+    ['Query validity and authorization', 'Not verified', 'Privacy limits what the server learns. Validity checks the query’s form, and authorization determines what a client may retrieve. The BFV lessons do not prove the encrypted selection is one-hot or authorize a client.'],
     ['Answer authenticity', 'Not verified', 'The unkeyed checksum checks decoding. This lesson does not authenticate the server’s answer.'],
     [
       'Sequence of requested indices',
       'Hidden by the protocol',
-      'Fresh BFV randomness protects the full-scan routes. The bounded stateful route consumes unique effective targets and sends a fresh cover for a cached repeat; lost or rolled-back state can reuse one-time structure and violate that model. Query occurrence, timing and count remain visible.',
+      'The full-scan routes assume fresh private BFV randomness. A pinned classroom seed reproduces these draws and the key. The bounded stateful route consumes unique effective targets and sends a fresh cover for a cached repeat; lost or rolled-back state can reuse one-time structure and violate that model. Query occurrence, timing and count remain visible.',
     ],
   ];
   const table = el('table', { class: 'data' }, [
@@ -344,7 +346,9 @@ function claimTable(): HTMLElement {
             {},
             status.startsWith('Hidden')
               ? el('span', { class: 'pill pill-ok' }, ['✓ ', status])
-              : el('span', { class: 'pill pill-bad' }, ['✕ ', status])
+              : status.startsWith('Visible')
+                ? el('span', { class: 'pill pill-warn' }, status)
+                : el('span', { class: 'pill pill-bad' }, ['✕ ', status])
           ),
           el('td', {}, source),
         ])
@@ -442,25 +446,28 @@ function bind(root: HTMLElement, lab: Lab): void {
 }
 
 async function runQuery(root: HTMLElement, lab: Lab, index: number): Promise<void> {
-  if (state.running) return;
-  state.running = true;
+  if (state.pendingQuery) return;
+  const pendingQuery = Symbol();
+  state.pendingQuery = pendingQuery;
   state.retired = null;
   redraw(root, lab);
   await nextFrame();
+  if (state.pendingQuery !== pendingQuery) return;
 
   const s = lab.snapshot();
-  if (state.startedAt === null) state.startedAt = performance.now();
   const query = buildQuery(s.params, s.sk, index, s.shelfSize, lab.random);
+  const requestTime = performance.now();
   const answer = serverAnswer(s.params, s.plaintexts, query.ciphertexts);
+  state.startedAt ??= requestTime;
 
   state.log.push({
     index,
     title: s.entries[index].title,
-    atMs: performance.now() - state.startedAt,
+    atMs: requestTime - state.startedAt,
     uploadBytes: serializeQuery(s.params, query.ciphertexts).length,
     downloadBytes: serializeCiphertext(s.params, answer).length,
   });
-  state.running = false;
+  state.pendingQuery = null;
   redraw(root, lab);
 }
 
