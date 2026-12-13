@@ -55,6 +55,7 @@ export class Lab {
   private entries: ShelfEntry[] = [];
   private records: Uint8Array[] = [];
   private plaintexts: Int32Array[] = [];
+  private pendingShelf: { recordBytes: number; shelfSize: number } | null = null;
   private listeners = new Set<Listener>();
   private version = 0;
 
@@ -66,7 +67,7 @@ export class Lab {
   static async create(): Promise<Lab> {
     const lab = new Lab({ s: new Int8Array(0) });
     lab.sk = keyGen(lab.params, lab.rng);
-    await lab.rebuildShelf();
+    await lab.rebuildShelf(lab.recordBytes, lab.shelfSize);
     return lab;
   }
 
@@ -113,12 +114,29 @@ export class Lab {
     return this.version;
   }
 
-  private async rebuildShelf(): Promise<void> {
-    this.entries = shelfEntries(this.shelfSize);
-    this.records = await Promise.all(
-      this.entries.map((entry) => buildRecord(entryText(entry), this.recordBytes))
-    );
-    this.plaintexts = shelfToPlaintexts(this.records, this.params);
+  private async rebuildShelf(recordBytes: number, shelfSize: number, change?: string): Promise<void> {
+    const request = { recordBytes, shelfSize };
+    this.pendingShelf = request;
+    try {
+      const entries = shelfEntries(shelfSize);
+      const records = await Promise.all(entries.map((entry) => buildRecord(entryText(entry), recordBytes)));
+      if (this.pendingShelf !== request) return;
+
+      // Publish only a complete shelf. The modulus can change while checksums
+      // are pending, so use the active modulus with the requested record size.
+      const params = makeParams(this.modulus.q, recordBytes);
+      const plaintexts = shelfToPlaintexts(records, params);
+      this.recordBytes = recordBytes;
+      this.shelfSize = shelfSize;
+      this.selectedIndex = Math.min(this.selectedIndex, shelfSize - 1);
+      this.params = params;
+      this.entries = entries;
+      this.records = records;
+      this.plaintexts = plaintexts;
+    } finally {
+      if (this.pendingShelf === request) this.pendingShelf = null;
+    }
+    if (change) this.emit(change);
   }
 
   /**
@@ -133,24 +151,19 @@ export class Lab {
     this.modulus = option;
     this.params = makeParams(option.q, this.recordBytes);
     this.sk = keyGen(this.params, this.rng);
-    await this.rebuildShelf();
     this.emit(`the ciphertext modulus changed to ${option.label}`);
   }
 
   async setRecordBytes(bytes: number): Promise<void> {
-    if (bytes === this.recordBytes) return;
-    this.recordBytes = bytes;
-    this.params = makeParams(this.modulus.q, bytes);
-    await this.rebuildShelf();
-    this.emit(`the record size changed to ${bytes} bytes`);
+    if (bytes === (this.pendingShelf?.recordBytes ?? this.recordBytes)) return;
+    const shelfSize = this.pendingShelf?.shelfSize ?? this.shelfSize;
+    await this.rebuildShelf(bytes, shelfSize, `the record size changed to ${bytes} bytes`);
   }
 
   async setShelfSize(size: number): Promise<void> {
-    if (size === this.shelfSize) return;
-    this.shelfSize = size;
-    if (this.selectedIndex >= size) this.selectedIndex = size - 1;
-    await this.rebuildShelf();
-    this.emit(`the shelf length changed to ${size} records`);
+    if (size === (this.pendingShelf?.shelfSize ?? this.shelfSize)) return;
+    const recordBytes = this.pendingShelf?.recordBytes ?? this.recordBytes;
+    await this.rebuildShelf(recordBytes, size, `the shelf length changed to ${size} records`);
   }
 
   /**
@@ -178,7 +191,6 @@ export class Lab {
     this.seed = seed;
     this.rng = seed === null ? Rng.fromEntropy() : Rng.fromSeed(seed);
     this.sk = keyGen(this.params, this.rng);
-    await this.rebuildShelf();
     this.emit(seed === null ? 'the run returned to platform entropy' : `the run seed was pinned to "${seed}"`);
   }
 

@@ -182,7 +182,8 @@ function runControls(lab: Lab): HTMLElement[] {
       s.seed === null
         ? verdict('pass', [
             el('strong', {}, 'Seeded from platform entropy. '),
-            'The secret key was drawn from crypto.getRandomValues and is not reproducible.',
+            'The sampler draws the secret key from a ChaCha20 stream seeded by crypto.getRandomValues. ' +
+              'There is no pinned classroom seed to replay this run.',
           ])
         : verdict('alarm', [
             el('strong', {}, `Pinned to "${s.seed}". `),

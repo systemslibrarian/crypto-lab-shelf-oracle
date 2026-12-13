@@ -38,3 +38,49 @@ test('pinning the classroom seed scopes its effect to BFV and the two-server les
   await shelf.getByRole('button', { name: 'Pin this seed' }).click();
   await expect(shelf.locator('[data-role="seed-status"]')).toContainText('including the BFV secret key');
 });
+
+test('a slower shelf rebuild cannot replace the records for a newer setting', async ({ page }) => {
+  await page.goto('./');
+  const shelf = page.locator('#panel-shelf');
+  const sizes = shelf.getByLabel('Record size', { exact: true });
+  await expect(sizes).toHaveValue('512');
+
+  const releaseFirst = await page.evaluateHandle(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    let release!: () => void;
+    let completed!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const finished = new Promise<void>((resolve) => { completed = resolve; });
+    crypto.subtle.digest = async (...args) => {
+      crypto.subtle.digest = digest;
+      await pending;
+      try {
+        return await digest(...args);
+      } finally {
+        completed();
+      }
+    };
+    return async () => { release(); await finished; };
+  });
+
+  await sizes.selectOption('128');
+  await shelf.getByLabel('Shelf length', { exact: true }).selectOption('32');
+  await sizes.selectOption('256');
+  const checksum = shelf.getByText('Record checksum', { exact: true })
+    .locator('xpath=following-sibling::dd[1]');
+  await expect(shelf.getByText(/^256 bytes \(/)).toBeVisible();
+  const payload = Buffer.from((await shelf.locator('code.code').first().innerText()).trim(), 'utf8');
+  const body = Buffer.alloc(256 - 16, 0x20);
+  payload.copy(body);
+  const expected = createHash('sha256').update(body).digest('hex').slice(0, 32);
+  await expect(checksum).toHaveText(expected);
+
+  await releaseFirst.evaluate(async (release) => {
+    await release();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await releaseFirst.dispose();
+  await expect(sizes).toHaveValue('256');
+  await expect(shelf.locator('.shelf-item')).toHaveCount(32);
+  await expect(checksum).toHaveText(expected);
+});
