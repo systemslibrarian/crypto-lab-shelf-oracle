@@ -178,9 +178,10 @@ export function renderNoise(root: HTMLElement, lab: Lab): void {
             class: 'btn btn-primary',
             type: 'button',
             'data-role': 'run',
-            disabled: state.running,
+            'aria-busy': state.running ? 'true' : undefined,
+            'aria-disabled': state.running ? 'true' : undefined,
           },
-          state.running ? 'Running…' : 'Retrieve at these settings'
+          'Retrieve at these settings'
         ),
       ]),
       el('div', { 'data-role': 'out' }, runOutput(lab)),
@@ -565,11 +566,14 @@ async function run(root: HTMLElement, lab: Lab): Promise<void> {
   if (state.running) return;
   const generation = state.generation;
   state.running = true;
+  state.decoded = null;
+  state.text = '';
   state.runFailure = null;
   state.retired = null;
   state.retiredInFlight = false;
   redraw(root, lab);
   await nextFrame();
+  if (generation !== state.generation) return;
 
   const s = lab.snapshot();
   try {
