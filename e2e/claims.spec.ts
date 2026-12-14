@@ -925,11 +925,19 @@ test.describe('the indistinguishability claim, measured', () => {
 test.describe('the negative claim, shown', () => {
   test('every observed query is the same size, and their times differ', async ({ page }) => {
     await boot(page);
+    await page.getByLabel('Run seed').fill('observer-size-classroom-fixture');
+    await page.getByRole('button', { name: 'Pin this seed' }).click();
+    await expect(page.locator('[data-role="seed-status"]')).toContainText('observer-size-classroom-fixture');
     await openTab(page, /What It Does Not Hide/, '#panel-scope');
-    for (let i = 0; i < 3; i += 1) {
-      await page.getByRole('button', { name: 'Query a random book' }).click();
+    const log = page.locator('#panel-scope [data-role="log"]');
+    for (let i = 0; i < 2; i += 1) {
+      await page.getByRole('button', { name: /Query position/ }).press('Enter');
       await expect(page.locator('#panel-scope [data-role="log"] tbody tr')).toHaveCount(i + 1);
+      await expect(log).toContainText('One shelf position observed');
+      await expect(log.locator('.verdict-pass')).toHaveCount(0);
     }
+    await page.getByRole('button', { name: 'Query a random book' }).press('Enter');
+    await expect(log.locator('tbody tr')).toHaveCount(3);
 
     const rows = page.locator('#panel-scope [data-role="log"] tbody tr');
     const uploads: string[] = [];
@@ -951,7 +959,7 @@ test.describe('the negative claim, shown', () => {
     await expect(page.locator('#panel-scope')).toContainText('No packets are sent.');
 
     await expect(page.locator('#panel-scope [data-role="log"] .verdict-pass')).toContainText(
-      'Every row is the same size'
+      'matching payload lengths across 2 different positions'
     );
 
     // The property it does NOT provide: occurrence and timing.
@@ -959,6 +967,9 @@ test.describe('the negative claim, shown', () => {
     await expect(page.locator('#panel-scope [data-role="log"] .verdict-alarm')).toContainText(
       '3 queries happened'
     );
+    const { violations } = await new AxeBuilder({ page }).include('#panel-scope [data-role="log"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations).toEqual([]);
   });
 
   test('clearing the observer log retires a query waiting to start', async ({ page }) => {

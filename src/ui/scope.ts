@@ -236,6 +236,7 @@ function logOutput(): HTMLElement {
         );
   }
   const sizes = new Set(state.log.map((o) => `${o.uploadBytes}/${o.downloadBytes}`));
+  const distinctPositions = new Set(state.log.map((o) => o.index)).size;
   const table = el('table', { class: 'data' }, [
     el(
       'caption',
@@ -271,20 +272,22 @@ function logOutput(): HTMLElement {
   return el('div', {}, [
     scroller('Observer log', table),
     verdict(
-      sizes.size === 1 ? 'pass' : 'alarm',
-      sizes.size === 1
+      sizes.size > 1 ? 'alarm' : distinctPositions > 1 ? 'pass' : 'info',
+      sizes.size > 1
         ? [
-            el('strong', {}, `Every row is the same size: ${[...sizes][0]} bytes. `),
-            `Response length is fixed by construction here — the answer is one ciphertext whatever ` +
-              `you asked for — and this observer exercise's direct query is one ciphertext per ` +
-              `shelf position regardless of which position. The compressed exhibit has a different, ` +
-              `also index-independent shape. These measurements show fixed payload lengths across selections at the same settings.`,
-          ]
-        : [
             el('strong', {}, 'The sizes differ across rows. '),
-            `That is because the shelf length or record size changed between queries, not because ` +
-              `the index leaked — but it is exactly the shape of leak that padding exists to stop.`,
+            'Check that the rows use the same protocol and settings before comparing them.',
           ]
+        : distinctPositions === 1
+          ? [
+              el('strong', {}, 'One shelf position observed. '),
+              'Query a different position to compare the measured payload lengths across selections.',
+            ]
+          : [
+              el('strong', {}, `Every row is the same size: ${[...sizes][0]} bytes. `),
+              `This direct query sends one ciphertext per shelf position and the answer is one ciphertext. ` +
+                `The log measured matching payload lengths across ${distinctPositions} different positions at these settings.`,
+            ]
     ),
     verdict('alarm', [
       el('strong', {}, `The observer knows ${state.log.length} quer${state.log.length === 1 ? 'y' : 'ies'} happened, and when. `),
