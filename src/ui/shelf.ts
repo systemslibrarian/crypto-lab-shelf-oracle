@@ -125,14 +125,17 @@ function shelfControls(lab: Lab): HTMLElement {
     el(
       'p',
       { class: 'inline-note' },
-      s.shelfSize > CATALOG_SIZE
-        ? `Past ${CATALOG_SIZE} the catalog is tiled: positions ${CATALOG_SIZE} and up repeat earlier ` +
-          `titles. The direct path does the same number of server operations for distinct or ` +
-          `repeated records at that shelf length. Measured error also depends on the record ` +
-          `coefficients and the sampled encryption errors.`
-        : `A longer shelf means one more ciphertext to send and one more homomorphic multiply to ` +
-          `perform, per query. Both costs are measured on the other tabs.`
+      `For each direct query, the client sends ${s.shelfSize} selector ciphertexts and the server ` +
+        `performs ${s.shelfSize} plaintext-by-ciphertext multiplications, one of each per shelf position.`
     ),
+    s.shelfSize > CATALOG_SIZE
+      ? el(
+          'p',
+          { class: 'inline-note' },
+          `Past ${CATALOG_SIZE} the catalog is tiled: positions ${CATALOG_SIZE} and up repeat earlier ` +
+            `titles. Measured error also depends on the record coefficients and the sampled encryption errors.`
+        )
+      : null,
   ]);
 }
 

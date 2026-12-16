@@ -104,3 +104,16 @@ test('the shelf table identifies both UTF-8 bytes of an accented character', asy
   await disclosure.click();
   await expect(rows.first().locator('td')).toHaveText(['0', '0x50', '"P"', '0', '5', '0, 1']);
 });
+
+test('direct-query work scales with the number of shelf positions', async ({ page }) => {
+  await page.goto('./');
+  const shelf = page.getByRole('tabpanel', { name: 'The Shelf' });
+  for (const size of [16, 32, 128]) {
+    await shelf.getByLabel('Shelf length', { exact: true }).selectOption(String(size));
+    await expect(shelf.getByText(
+      `For each direct query, the client sends ${size} selector ciphertexts and the server ` +
+      `performs ${size} plaintext-by-ciphertext multiplications, one of each per shelf position.`
+    )).toBeVisible();
+  }
+  await expect(shelf.getByText(/Past 64 the catalog is tiled/)).toBeVisible();
+});
