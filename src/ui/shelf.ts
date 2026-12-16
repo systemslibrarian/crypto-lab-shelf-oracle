@@ -60,12 +60,12 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
 
   append(
     root,
-    card('The record the protocol will return', [
+    card('The selected record', [
       el(
         'p',
         { class: 'lede' },
-        `This is the exact byte string a successful query hands back. Not a flag, not a row id — ` +
-          `the record itself.`
+        `A successful query returns a fixed-size record. The preview shows its decoded catalog text. ` +
+          `The returned bytes also include the payload padding and trailing checksum.`
       ),
       verdict('info', [
         el('strong', {}, `Position ${s.selectedIndex}: `),
@@ -200,14 +200,14 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
     0
   );
   const rows = el('table', { class: 'data' }, [
-    el('caption', {}, 'The first eight bytes of this record, as the plaintext polynomial sees them.'),
+    el('caption', {}, 'How the first sixteen UTF-8 bytes of this record map to polynomial coefficients.'),
     el(
       'thead',
       {},
       el('tr', {}, [
         el('th', {}, 'Byte'),
         el('th', { class: 'num' }, 'Value'),
-        el('th', {}, 'Character'),
+        el('th', {}, 'ASCII character or UTF-8 byte role'),
         el('th', { class: 'num' }, 'Low nibble'),
         el('th', { class: 'num' }, 'High nibble'),
         el('th', {}, 'Coefficients'),
@@ -216,16 +216,21 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
     el(
       'tbody',
       {},
-      Array.from({ length: 8 }, (_unused, i) =>
-        el('tr', {}, [
+      Array.from(record.subarray(0, 16), (byte, i) => {
+        // The record is encoded UTF-8. An ASCII byte represents a character
+        // directly. The bytes of a multibyte character supply parts of its encoding.
+        const interpretation = byte < 0x80
+          ? JSON.stringify(String.fromCharCode(byte))
+          : (byte & 0xc0) === 0x80 ? 'UTF-8 continuation byte' : 'UTF-8 lead byte';
+        return el('tr', {}, [
           el('td', { class: 'num' }, String(i)),
-          el('td', { class: 'num' }, `0x${record[i].toString(16).padStart(2, '0')}`),
-          el('td', {}, JSON.stringify(String.fromCharCode(record[i]))),
-          el('td', { class: 'num' }, String(record[i] & 0x0f)),
-          el('td', { class: 'num' }, String((record[i] >> 4) & 0x0f)),
+          el('td', { class: 'num' }, `0x${byte.toString(16).padStart(2, '0')}`),
+          el('td', {}, interpretation),
+          el('td', { class: 'num' }, String(byte & 0x0f)),
+          el('td', { class: 'num' }, String(byte >> 4)),
           el('td', { class: 'num' }, `${2 * i}, ${2 * i + 1}`),
-        ])
-      )
+        ]);
+      })
     ),
   ]);
 
@@ -236,7 +241,8 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
       `The plaintext modulus is t = 17, so one coefficient holds any value from 0 to 16. Records ` +
         `are packed four bits at a time and use only 0 to 15 — the seventeenth value is left ` +
         `unused on purpose, because a coefficient that comes back as 16 could not have been ` +
-        `written by the encoder and is therefore proof that the answer decoded wrong.`
+        `written by the encoder and is therefore proof that the answer decoded wrong. ` +
+        `Non-ASCII characters occupy multiple UTF-8 bytes. Each byte gives two coefficients, low nibble first.`
     ),
     el(
       'p',

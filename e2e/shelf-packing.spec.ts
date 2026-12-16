@@ -84,3 +84,23 @@ test('a slower shelf rebuild cannot replace the records for a newer setting', as
   await expect(shelf.locator('.shelf-item')).toHaveCount(32);
   await expect(checksum).toHaveText(expected);
 });
+
+test('the shelf table identifies both UTF-8 bytes of an accented character', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto('./');
+  const shelf = page.locator('#panel-shelf');
+  const disclosure = shelf.getByText('How a record becomes a polynomial', { exact: true });
+  const rows = shelf.getByRole('group', { name: 'Byte-to-coefficient packing table' }).locator('tbody tr');
+  await shelf.getByRole('button', { name: /position 49 Les Misérables/ }).press('Enter');
+  await expect(shelf.locator('code.code').first()).toContainText('Les Misérables');
+  await expect(shelf).toContainText('The returned bytes also include the payload padding and trailing checksum.');
+  await disclosure.click();
+  expect(Buffer.from('é', 'utf8').toString('hex')).toBe('c3a9');
+  await expect(rows.nth(7).locator('td')).toHaveText(['7', '0xc3', 'UTF-8 lead byte', '3', '12', '14, 15']);
+  await expect(rows.nth(8).locator('td')).toHaveText(['8', '0xa9', 'UTF-8 continuation byte', '9', '10', '16, 17']);
+
+  await shelf.getByRole('button', { name: /position 0 Pride and Prejudice/ }).press('Enter');
+  await expect(shelf.locator('code.code').first()).toContainText('Pride and Prejudice');
+  await disclosure.click();
+  await expect(rows.first().locator('td')).toHaveText(['0', '0x50', '"P"', '0', '5', '0, 1']);
+});
