@@ -317,7 +317,16 @@ function currentVerdict(metrics: ReturnType<typeof pianoStateMetrics> | null): H
       metrics?.invalidReason?.detail ?? state.notice,
     ]);
   }
+  if (state.last && !state.last.failureCode && !readbackVerified(state.last)) {
+    return verdict('fail', state.notice);
+  }
   return verdict('pass', state.notice);
+}
+
+function readbackVerified(exchange: ExchangeView): boolean {
+  return exchange.applicationRecordMatches === true &&
+    exchange.effectiveRecordMatches === true &&
+    exchange.applicationTagMatches === true;
 }
 
 function exchangeOutput(): HTMLElement {
@@ -381,17 +390,16 @@ function exchangeOutput(): HTMLElement {
     : last.fromApplicationCache
       ? 'Cached application record returned; a different real target was recovered for cover. '
       : 'The requested record was recovered from the actual parity response. ';
+  const verified = readbackVerified(last);
   const result = last.failureCode
     ? verdict('alarm', [
         el('strong', { class: 'fail-code' }, `${last.failureCode}: `),
         last.failureDetail ?? 'The local client could not recover a record.',
       ])
     : verdict(
-        last.applicationRecordMatches && last.effectiveRecordMatches && last.applicationTagMatches
-          ? 'pass'
-          : 'fail',
+        verified ? 'pass' : 'fail',
         [
-          el('strong', {}, successLead),
+          el('strong', {}, verified ? successLead : 'Record readback did not verify. '),
           `Application bytes ${last.applicationRecordMatches ? 'match' : 'do not match'} the current ` +
             `database, the recovered effective bytes ${last.effectiveRecordMatches ? 'match' : 'do not match'}, ` +
             `and the public decode tag ${last.applicationTagMatches ? 'matches' : 'does not match'}.`,
@@ -804,6 +812,7 @@ async function runSelectedQuery(
   try {
     await executeQuery(target);
   } catch (error) {
+    state.last = null;
     state.error = errorText(error);
     state.notice = 'The online operation stopped before a trustworthy result was available.';
   } finally {
@@ -868,7 +877,9 @@ async function executeQuery(target: number): Promise<void> {
     failureDetail: null,
     equation,
   };
-  if (plan.fromSetupMissCache) {
+  if (!readbackVerified(state.last)) {
+    state.notice = `Record ${target} readback did not verify. The request and response were counted.`;
+  } else if (plan.fromSetupMissCache) {
     state.notice = result.fromApplicationCache
       ? `Returned cached record ${target}; the fresh cover target used its retained setup-miss exception after the fixed response was parsed and ignored. No hint was refreshed.`
       : `Returned setup-miss exception record ${target} after parsing and ignoring the fixed response. No hint was refreshed.`;
