@@ -806,7 +806,7 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
 
   await page.locator('#panel-shelf details.disclose > summary').click();
   await expect(page.locator('#panel-shelf details[open]')).toHaveCount(1);
-  await expect(page.locator('#panel-shelf table.data tbody tr')).toHaveCount(8);
+  await expect(page.locator('#panel-shelf table.data tbody tr')).toHaveCount(16);
   await scanAt('Shelf: the byte-to-coefficient packing table open inside its scroller');
 
   // A shorter record, which really does truncate the text and halves the
@@ -817,10 +817,16 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await page.selectOption('#shelf-record-size', '512');
   await expect(page.locator('#panel-shelf .kv dd').first()).toContainText('512 bytes');
 
-  // A tiled shelf past the authored catalog, which swaps in the tiling note.
+  // A tiled shelf past the authored catalog, which adds the tiling note after
+  // the per-query cost note (the cost note is always first).
   await page.selectOption('#shelf-size', '128');
   await expect(page.locator('#panel-shelf .shelf-item')).toHaveCount(128);
-  await expect(page.locator('#panel-shelf .inline-note').first()).toContainText('tiled');
+  await expect(page.locator('#panel-shelf .inline-note').first()).toContainText(
+    'the client sends 128 selector ciphertexts'
+  );
+  await expect(
+    page.locator('#panel-shelf .inline-note').filter({ hasText: 'Past 64 the catalog is tiled' })
+  ).toBeVisible();
   await scanAt('Shelf: 128 positions, the catalog tiled and labelled as tiled');
   await page.selectOption('#shelf-size', '64');
   await expect(page.locator('#panel-shelf .shelf-item')).toHaveCount(64);
@@ -898,13 +904,19 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText(
     'Records folded: 0 of 64'
   );
-  await expect(page.locator('#panel-fold .meter')).toHaveAttribute('data-health', /healthy|warning/);
+  // An empty accumulator has no measured margin, so the meter is absent until
+  // the first record is folded.
+  await expect(page.locator('#panel-fold .meter')).toHaveCount(0);
+  await expect(page.locator('#panel-fold')).toContainText(
+    'Fold a record to measure the rounding margin.'
+  );
   await scanAt('Fold: step 0 — nothing folded, the accumulator empty');
 
   await page.getByRole('button', { name: 'Fold one record' }).click();
   await expect(page.locator('#panel-fold [data-role="progress"]')).toContainText(
     'Records folded: 1 of 64'
   );
+  await expect(page.locator('#panel-fold .meter')).toHaveAttribute('data-health', /healthy|warning/);
   await expect(page.locator('#panel-fold .ct-tile[data-mark="folded"]')).toHaveCount(1);
   await scanAt('Fold: one record folded — the budget has already fallen');
 

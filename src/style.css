@@ -363,11 +363,14 @@ body {
   background: color-mix(in oklab, var(--accent) 16%, var(--surface-2));
   border-color: var(--accent-text);
 }
+/* An inactive button keeps its control border. The fold buttons use
+   aria-disabled (not the disabled attribute) so they keep keyboard focus, and a
+   focusable control needs a 3:1 boundary; the dimmed label and cursor carry the
+   inactive state. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
   cursor: not-allowed;
   color: var(--text-dim);
-  border-color: var(--border);
 }
 .btn-primary {
   background: var(--accent);
