@@ -96,7 +96,7 @@ interface ComparisonResult {
   readonly directCorrect: boolean;
   readonly compressedCorrect: boolean;
   readonly routesAgree: boolean;
-  readonly combinedFailure: string | null;
+  readonly combinedFailure: { readonly outOfRange: number; readonly tagOk: boolean } | null;
   readonly inverseScale: number;
   readonly digitCount: number;
   readonly costs: Costs;
@@ -184,13 +184,17 @@ export function renderExpand(root: HTMLElement, lab: Lab): void {
 function headline(): string {
   if (state.running) return state.stage ?? 'Running compressed-query expansion.';
   if (state.result) {
-    return state.result.routesAgree && state.result.compressedCorrect
+    return comparisonPassed(state.result)
       ? `Direct and compressed queries returned the same record; ${state.result.rounds.length} rounds ran for each of ${state.result.blockCount} blocks.`
       : 'The compressed-query comparison completed with a correctness failure.';
   }
   if (state.error) return `Compressed-query run stopped: ${state.error}`;
   if (state.retired) return `Compressed-query result retired: ${state.retired}.`;
   return 'Compressed-query comparison has not run yet.';
+}
+
+function comparisonPassed(result: ComparisonResult): boolean {
+  return result.directCorrect && result.compressedCorrect && result.routesAgree;
 }
 
 function output(): HTMLElement {
@@ -218,7 +222,7 @@ function output(): HTMLElement {
   }
 
   const r = state.result;
-  const success = r.directCorrect && r.compressedCorrect && r.routesAgree;
+  const success = comparisonPassed(r);
   const firstCompressed = r.costs.evaluationKeyBytes + r.costs.compressedUploadBytes;
   const traceTable = el('table', { class: 'data' }, [
     el(
@@ -320,11 +324,14 @@ function output(): HTMLElement {
         {},
         success
           ? `Both full-catalog routes returned position ${r.globalIndex}, byte for byte. `
-          : 'The two routes did not produce the same record. '
+          : 'The comparison failed its correctness checks. '
       ),
       success
         ? `The direct decrypt, expanded-query decrypt and plain record all agree; the unkeyed SHA-256 checksum matches on both paths.`
-        : `No success claim is made. Inspect the noise ledger below; this bounded teaching model stops being correct when its budget is exhausted.`,
+        : `The decoded byte arrays ${r.routesAgree ? 'match' : 'differ'}. ` +
+          `Direct route: ${r.directCorrect ? 'passed' : 'failed'}. ` +
+          `Compressed route: ${r.compressedCorrect ? 'passed' : 'failed'}. ` +
+          'Inspect the noise ledger and the independent checks below.',
     ]),
     el('span', { class: 'code', 'data-role': 'expanded-record' }, r.compressedText),
     kv([
@@ -362,7 +369,10 @@ function output(): HTMLElement {
     verdict(r.combinedFailure ? 'alarm' : 'info', [
       el('strong', {}, 'Discarded one-response trial. '),
       r.combinedFailure
-        ? `In this run, adding all four block responses exhausted the measured noise budget and produced ${r.combinedFailure}. `
+        ? 'The sum failed a decoding check. ' +
+          `Measured noise budget: ${r.noise.combinedAnswer.toFixed(2)} bits. ` +
+          `Out-of-range coefficients: ${r.combinedFailure.outOfRange}. ` +
+          `Record checksum: ${r.combinedFailure.tagOk ? 'match' : 'mismatch'}. `
         : `In this run, the sum happened to decode with only ${r.noise.combinedAnswer.toFixed(2)} bits of measured budget. `,
       `The outcome is sample-dependent and lacks a dependable margin, so the teaching adaptation returns all four fixed responses instead.`,
     ]),
@@ -375,7 +385,7 @@ function output(): HTMLElement {
         {},
         `The comparison does not ask one implementation to certify itself: both decrypted byte arrays are checked against the separately built catalog record and its embedded unkeyed SHA-256 checksum. The other ${
           r.blockCount - 1
-        } fixed response ciphertexts are independently required to decrypt to zero; Authenticating an answer from an untrusted server requires separate evidence.`
+        } fixed response ciphertexts are independently required to decrypt to zero. Authenticating an answer from an untrusted server requires separate evidence.`
       ),
     ]),
   ]);
@@ -661,7 +671,9 @@ async function run(root: HTMLElement, lab: Lab): Promise<void> {
       directCorrect,
       compressedCorrect,
       routesAgree,
-      combinedFailure: combinedDecoded.failure?.code ?? null,
+      combinedFailure: combinedDecoded.failure
+        ? { outOfRange: combinedDecoded.outOfRange, tagOk: combinedDecoded.tagOk }
+        : null,
       inverseScale: compressedQueries[selectedBlock].inverseScale,
       digitCount: serverKeys.digitCount,
       costs: {
