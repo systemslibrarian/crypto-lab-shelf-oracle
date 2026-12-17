@@ -1567,6 +1567,10 @@ test('the server view separates finite observations from its privacy assumption'
   const panel = page.locator('#panel-server');
   await expect(panel).toContainText('No trials run yet. Baseline for a 16-position shelf is 6.3 percent.');
   await expect(panel.getByRole('button', { name: 'Run 40 trials against both' })).toBeVisible();
+  await panel.locator('button[data-index="0"]').click();
+  await expect(panel).toContainText('A uniformly random guess would hit 1 in 64 times on this shelf.');
+  await expect(panel).toContainText('The separate experiment measures one method over 40 trials on a 16-position shelf.');
+  await expect(panel).toContainText('No trials run yet.');
   await panel.getByText('Why independent randomness matters', { exact: true }).click();
   await expect(panel.getByText(/relies on decision Ring-LWE for the chosen parameters/)).toBeVisible();
   await expect(panel.getByText(/they do not establish a general detection rate/)).toBeVisible();

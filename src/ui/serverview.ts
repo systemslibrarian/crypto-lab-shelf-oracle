@@ -141,10 +141,9 @@ export function renderServerView(root: HTMLElement, lab: Lab): void {
       el(
         'p',
         { class: 'lede' },
-        `Above, you can guess. Here, a machine guesses ${TRIALS} times. The attack is the crudest ` +
-          `one available: take each ciphertext's first coefficient, centre it on the median of all ` +
-          `of them, and pick the biggest outlier. If encryption is doing its job, that is a ` +
-          `1-in-${TRIAL_SHELF} coin flip.`
+        `This separate experiment measures a single preset rule over ${TRIALS} trials. The baseline is ` +
+          `a uniformly random guess among ${TRIAL_SHELF} positions, which succeeds with probability ` +
+          `1/${TRIAL_SHELF} on each trial.`
       ),
       el('div', { class: 'switch-row' }, [
         el('input', {
@@ -219,7 +218,7 @@ function serverHeadline(shelfSize: number, query: PirQuery): string {
   if (state.guess !== null) {
     const right = query.plainSelection[state.guess] === 1;
     return right
-      ? `You guessed ${state.guess} and that was the one — a one-in-${shelfSize} guess.`
+      ? `You guessed ${state.guess} and that was the selected position.`
       : `You guessed ${state.guess}; the 1 was elsewhere.`;
   }
   return `${shelfSize} ciphertexts on screen. Pick the one you think encrypts the 1.`;
@@ -241,9 +240,8 @@ function guessVerdict(query: PirQuery): HTMLElement {
     right
       ? [
           el('strong', {}, `You guessed ${state.guess}, and that is the one. `),
-          `A one-in-${query.ciphertexts.length} guess comes up sometimes — that is what a ` +
-            `one-in-${query.ciphertexts.length} guess means. Run the trials below to see whether ` +
-            `anything better than chance is available.`,
+          `A uniformly random guess would hit 1 in ${query.ciphertexts.length} times on this shelf. ` +
+            `The separate experiment measures one method over ${TRIALS} trials on a ${TRIAL_SHELF}-position shelf.`,
         ]
       : [
           el('strong', {}, `You guessed ${state.guess}. The 1 was at ${truth}. `),
