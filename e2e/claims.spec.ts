@@ -974,6 +974,40 @@ test.describe('the negative claim, shown', () => {
     expect(violations).toEqual([]);
   });
 
+  test('observer query keeps keyboard focus and suppresses a duplicate while pending', async ({ page }) => {
+    await boot(page);
+    await openTab(page, /What It Does Not Hide/, '#panel-scope');
+    const panel = page.locator('#panel-scope');
+    const query = panel.getByRole('button', { name: /Query position/ });
+    const random = panel.getByRole('button', { name: 'Query a random book' });
+    const rows = panel.locator('[data-role="log"] tbody tr');
+
+    for (const [button, count] of [[query, 1], [random, 2]] as const) {
+      await page.evaluate(() => {
+        const request = window.requestAnimationFrame;
+        window.requestAnimationFrame = (callback) => {
+          window.requestAnimationFrame = request;
+          window.addEventListener('resume-observer-query', () => request(callback), { once: true });
+          return 0;
+        };
+      });
+      await button.press('Enter');
+      await expect(panel.getByRole('status')).toHaveText('Running a query.');
+      await expect(button).toBeFocused();
+      await expect(button).toHaveAttribute('aria-disabled', 'true');
+      await page.keyboard.press('Enter');
+      await expect(button).toBeFocused();
+      await page.evaluate(() => window.dispatchEvent(new Event('resume-observer-query')));
+      await expect(rows).toHaveCount(count);
+      await expect(button).toBeFocused();
+      await expect(button).toBeEnabled();
+    }
+
+    const scan = await new AxeBuilder({ page }).include('#panel-scope')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(scan.violations).toEqual([]);
+  });
+
   test('clearing the observer log retires a query waiting to start', async ({ page }) => {
     await boot(page);
     await openTab(page, /What It Does Not Hide/, '#panel-scope');

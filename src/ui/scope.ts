@@ -80,12 +80,12 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
       el('div', { class: 'controls' }, [
         el(
           'button',
-          { class: 'btn btn-primary', type: 'button', 'data-role': 'query-random', disabled: state.pendingQuery !== null },
+          { class: 'btn btn-primary', type: 'button', 'data-role': 'query-random', 'aria-disabled': state.pendingQuery ? 'true' : undefined },
           'Query a random book'
         ),
         el(
           'button',
-          { class: 'btn', type: 'button', 'data-role': 'query-selected', disabled: state.pendingQuery !== null },
+          { class: 'btn', type: 'button', 'data-role': 'query-selected', 'aria-disabled': state.pendingQuery ? 'true' : undefined },
           `Query position ${s.selectedIndex} again`
         ),
         el('button', { class: 'btn', type: 'button', 'data-role': 'clear-log' }, 'Clear the log'),
@@ -436,11 +436,10 @@ function forwardLinks(): HTMLElement {
 
 function bind(root: HTMLElement, lab: Lab): void {
   root.querySelector<HTMLButtonElement>('[data-role="query-random"]')?.addEventListener('click', () => {
-    const s = lab.snapshot();
-    void runQuery(root, lab, lab.random.uniformBelow(s.shelfSize));
+    void runQuery(root, lab, 'random');
   });
   root.querySelector<HTMLButtonElement>('[data-role="query-selected"]')?.addEventListener('click', () => {
-    void runQuery(root, lab, lab.snapshot().selectedIndex);
+    void runQuery(root, lab, 'selected');
   });
   root.querySelector<HTMLButtonElement>('[data-role="clear-log"]')?.addEventListener('click', () => {
     resetScope();
@@ -448,8 +447,10 @@ function bind(root: HTMLElement, lab: Lab): void {
   });
 }
 
-async function runQuery(root: HTMLElement, lab: Lab, index: number): Promise<void> {
+async function runQuery(root: HTMLElement, lab: Lab, selection: 'random' | 'selected'): Promise<void> {
   if (state.pendingQuery) return;
+  const { selectedIndex, shelfSize } = lab.snapshot();
+  const index = selection === 'random' ? lab.random.uniformBelow(shelfSize) : selectedIndex;
   const pendingQuery = Symbol();
   state.pendingQuery = pendingQuery;
   state.retired = null;
