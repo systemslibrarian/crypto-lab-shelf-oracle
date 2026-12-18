@@ -6,17 +6,14 @@
  * not cosmetic — it is whether stopping is even possible.
  *
  * REFUSALS throw `PirError` and no answer is produced: `DIM_MISMATCH`,
- * `INDEX_OUT_OF_RANGE`, and `PARAM_UNSAFE` when it fires from the exact-integer
+ * `INDEX_OUT_OF_RANGE`, and `PARAM_UNSAFE` from the exact-integer
  * guard in `assertExactArithmetic`. Each of those is a condition the code can
  * detect before it computes anything wrong.
  *
- * REPORTS describe a response or assessment after the calculation.
+ * REPORTS describe a response after the calculation.
  * `NOISE_BUDGET_EXHAUSTED` flags a zero whole-ring margin, an invalid decoded
- * record coefficient, or a failed unkeyed tag. `PARAM_UNSAFE` also reports rather than refuses when it
- * comes from the modulus-bit comparison — the parameters still compute correct
- * answers, but exceed the cited table's ceiling. That does not itself prove
- * insecurity, and refusing would delete the exhibit that shows what the larger
- * modulus buys.
+ * record coefficient, or a failed unkeyed tag. The modulus-bit comparison is
+ * a separate advisory and leaves classroom retrieval available.
  *
  * These diagnostics provide evidence about decoding and the chosen parameters.
  * Authenticating the server's answer is a separate requirement.
@@ -28,10 +25,7 @@ export type FailureCode =
    *  server holds. Refused before any homomorphic work, because a shorter query
    *  silently answers over a prefix of the shelf and a longer one reads past it. */
   | 'DIM_MISMATCH'
-  /** The ciphertext modulus exceeds the HES 2018 128-bit row's bit ceiling for
-   *  this ring degree, or it would push this implementation's integer arithmetic
-   *  past 2^53 where JavaScript numbers stop being exact. The first condition is
-   *  a failed reference comparison, not by itself proof of insecurity. */
+  /** The settings could push intermediate values beyond JavaScript's safe-integer range. */
   | 'PARAM_UNSAFE'
   /** The requested shelf position does not exist in the catalog. */
   | 'INDEX_OUT_OF_RANGE';

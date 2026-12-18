@@ -815,37 +815,41 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
     expect(text).toContain(`shelf position ${shelfValue} is outside 0 .. ${shelfValue - 1}`);
   });
 
-  test('PARAM_UNSAFE fires from both routes: the table and the exactness guard', async ({ page }) => {
+  test('the reference advisory is distinct from the arithmetic refusal', async ({ page }) => {
     await boot(page);
     await openTab(page, /Noise Exhaustion/, '#panel-noise');
 
-    // Route one: above the published reference ceiling. The verdict must name
-    // the exact ceiling crossed; the page must not call that fact a proof.
     await page.selectOption('#noise-modulus', '30');
-    await expect(page.locator('#panel-noise .verdict-fail').first()).toContainText('PARAM_UNSAFE');
+    const advisory = page.locator('#panel-noise .verdict-info', { hasText: 'Above the comparison ceiling' });
+    await expect(advisory).toBeVisible();
     const ceiling = await page
       .locator('#panel-noise dt', { hasText: '128-bit ceiling' })
       .locator('xpath=following-sibling::dd[1]')
       .innerText();
-    await expect(page.locator('#panel-noise .verdict-fail').first()).toContainText(
-      `log2 q = ${ceiling}`
-    );
-    await expect(page.locator('#panel-noise .verdict-fail').first()).toContainText(
-      'does not prove'
-    );
+    await expect(advisory).toContainText(`log2 q = ${ceiling}`);
+    await expect(advisory).toContainText('does not prove');
     const logQ = await page
       .locator('#panel-noise dt', { hasText: 'log2 q' })
       .locator('xpath=following-sibling::dd[1]')
       .innerText();
     expect(Number(logQ)).toBeGreaterThan(Number(ceiling));
 
-    // Route two: the arithmetic-exactness guard, which is a different branch of
-    // the same code and reports a different sentence.
-    await page.selectOption('#noise-modulus', '26');
+    await page.getByRole('button', { name: 'Retrieve at these settings' }).click();
+    const outcome = page.locator('#panel-noise [data-role="out"] .verdict-pass');
+    await expect(outcome).toContainText('the record checksum matches');
+    const status = page.locator('#panel-noise').getByRole('status');
+    await expect(status).toContainText('Reference comparison');
+    await expect(status).toContainText('Retrieved position');
+    await expect(status).not.toContainText('PARAM_UNSAFE');
+
     await page.getByRole('button', { name: 'Trip PARAM_UNSAFE' }).click();
     const text = await page.locator('#panel-noise [data-role="trip-out"]').innerText();
     expect(text).toContain('PARAM_UNSAFE');
     expect(text).toContain('2^53');
+    await expect(outcome).toContainText('the record checksum matches');
+    const scan = await new AxeBuilder({ page }).include('#panel-noise')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(scan.violations).toEqual([]);
   });
 
   test('the parameter verdict flips both ways with the modulus', async ({ page }) => {
@@ -855,7 +859,7 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
       'At or below the comparison ceiling'
     );
     await page.selectOption('#noise-modulus', '30');
-    await expect(page.locator('#panel-noise .verdict-fail').first()).toContainText('PARAM_UNSAFE');
+    await expect(page.locator('#panel-noise .verdict-info', { hasText: 'Above the comparison ceiling' })).toBeVisible();
     await page.selectOption('#noise-modulus', '26');
     await expect(page.locator('#panel-noise .verdict-pass').first()).toContainText(
       'At or below the comparison ceiling'

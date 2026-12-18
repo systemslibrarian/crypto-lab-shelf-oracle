@@ -193,10 +193,10 @@ export function renderNoise(root: HTMLElement, lab: Lab): void {
     card('Parameter bit sizes compared with a published table', [
       assessment.atOrBelow128BitCeiling
         ? verdict('pass', [el('strong', {}, 'At or below the comparison ceiling. '), assessment.summary])
-        : verdict('fail', [
-            el('span', { class: 'fail-code' }, 'PARAM_UNSAFE'),
-            ' — ',
+        : verdict('info', [
+            el('strong', {}, 'Above the comparison ceiling. '),
             assessment.summary,
+            ' Classroom retrieval is still available at this setting.',
           ]),
       kv([
         ['Ring degree n', String(s.params.n)],
@@ -237,7 +237,7 @@ function noiseHeadline(index: number, atOrBelowCeiling: boolean): string {
   if (state.runFailure) return `${state.runFailure.code}: the retrieval was refused.`;
   const params = atOrBelowCeiling
     ? 'Modulus size at or below the published comparison ceiling.'
-    : 'PARAM_UNSAFE: modulus size above the published comparison ceiling.';
+    : 'Reference comparison: modulus size above the published ceiling.';
   if (state.running) return `${params} Running a retrieval.`;
   if (state.decoded) {
     return state.decoded.failure
@@ -450,8 +450,8 @@ const FAILURE_BLURB: Record<string, string> = {
     'the query is not the same length as the shelf, so it would answer over a prefix or read past ' +
     'the end. Refused before any homomorphic work.',
   PARAM_UNSAFE:
-    'the modulus exceeds the published reference ceiling, or would push this implementation ' +
-    'past the range where JavaScript integers are exact.',
+    'the arithmetic guard refused settings whose intermediate values could exceed the range ' +
+    'where JavaScript integers are exact.',
   INDEX_OUT_OF_RANGE: 'the requested shelf position does not exist.',
 };
 
@@ -491,9 +491,7 @@ function bind(root: HTMLElement, lab: Lab): void {
   root.querySelector<HTMLButtonElement>('[data-role="trip-param"]')?.addEventListener('click', () => {
     trip(root, lab, () => {
       const s = lab.snapshot();
-      // A modulus far past anything selectable, to reach the exactness guard
-      // rather than the table comparison — both raise PARAM_UNSAFE, and this is
-      // the branch the table above does not already show.
+      // A modulus far past anything selectable, to reach the exactness guard.
       assertExactArithmetic({ ...s.params, q: 2 ** 44 });
     });
   });

@@ -1144,8 +1144,8 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   // The other end of the trade: enough modulus to be comfortable, but above
   // the standard's reference ceiling for it.
   await page.selectOption('#noise-modulus', '30');
-  await expect(page.locator('#panel-noise .verdict-fail').first()).toContainText('PARAM_UNSAFE');
-  await scanAt('Noise: PARAM_UNSAFE — a modulus past the table’s 128-bit ceiling');
+  await expect(page.locator('#panel-noise .verdict-info', { hasText: 'Above the comparison ceiling' })).toBeVisible();
+  await scanAt('Noise: modulus above the reference ceiling with classroom retrieval available');
 
   await page.selectOption('#noise-modulus', '26');
   await expect(page.locator('#panel-noise .verdict-pass').first()).toContainText(

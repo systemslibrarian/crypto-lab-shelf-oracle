@@ -71,9 +71,8 @@ export interface ModulusOption {
  *
  * The top entry is deliberately above the HES 2018 table's modulus ceiling. At
  * n = 1024 its 128-bit classical row stops at log q = 27, so 2^30 buys a great
- * deal of noise budget while losing even that reference comparison. The page
- * reports this as `PARAM_UNSAFE`; it does not claim that crossing the bit
- * ceiling by itself proves insecurity.
+ * deal of noise budget while exceeding that reference ceiling. The page
+ * reports the comparison separately from the arithmetic guard.
  */
 export const MODULI: readonly ModulusOption[] = [
   { logQ: 18, q: 262139, label: '2^18' },
