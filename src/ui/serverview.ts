@@ -235,20 +235,16 @@ function guessVerdict(query: PirQuery): HTMLElement {
   }
   const right = query.plainSelection[state.guess] === 1;
   const truth = Array.from(query.plainSelection).findIndex((b) => b === 1);
-  return verdict(
-    right ? 'alarm' : 'pass',
-    right
-      ? [
-          el('strong', {}, `You guessed ${state.guess}, and that is the one. `),
-          `A uniformly random guess would hit 1 in ${query.ciphertexts.length} times on this shelf. ` +
-            `The separate experiment measures one method over ${TRIALS} trials on a ${TRIAL_SHELF}-position shelf.`,
-        ]
-      : [
-          el('strong', {}, `You guessed ${state.guess}. The 1 was at ${truth}. `),
-          `This guess is one observation. The privacy argument relies on computational indistinguishability ` +
-            `under the Ring-LWE assumption for the specified encryption model.`,
-        ]
-  );
+  const result = right
+    ? `You guessed ${state.guess}, and that is the one. `
+    : `You guessed ${state.guess}. The 1 was at ${truth}. `;
+  return verdict('info', [
+    el('strong', {}, result),
+    `A uniformly random guess would hit 1 in ${query.ciphertexts.length} times on this shelf. ` +
+      `The separate experiment measures one method over ${TRIALS} trials on a ${TRIAL_SHELF}-position shelf. ` +
+      `This guess is one observation. The privacy argument relies on computational indistinguishability ` +
+      `under the Ring-LWE assumption for the specified encryption model.`,
+  ]);
 }
 
 function trialOutput(): HTMLElement {
@@ -274,12 +270,12 @@ function trialOutput(): HTMLElement {
   const freshPct = ((fresh / trials) * 100).toFixed(1);
   const reusedPct = ((reused / trials) * 100).toFixed(1);
   return el('div', {}, [
-    verdict('pass', [
+    verdict('info', [
       el('strong', {}, `Fresh randomness: ${fresh}/${trials} correct (${freshPct}%). `),
       `Chance is ${(100 / TRIAL_SHELF).toFixed(1)}%. This count describes one experiment with this ` +
         `method and the displayed teaching parameters. The privacy argument depends on the Ring-LWE assumption.`,
     ]),
-    verdict('alarm', [
+    verdict('info', [
       el('strong', {}, `Reused randomness: ${reused}/${trials} correct (${reusedPct}%). `),
       `The same measurement with correlated encryption randomness in this classroom fixture.`,
     ]),

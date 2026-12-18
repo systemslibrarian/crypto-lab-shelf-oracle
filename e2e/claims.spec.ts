@@ -891,19 +891,17 @@ test.describe('the failure paths fire, and the page names the actual cause', () 
 });
 
 test.describe('the indistinguishability claim, measured', () => {
-  test('the distinguisher is at chance on fresh randomness and certain on reused', async ({
+  test('the fixed experiment reports both observed counts and percentages', async ({
     page,
   }) => {
     test.setTimeout(300_000);
     await boot(page);
     await openTab(page, /The Server's View/, '#panel-server');
     await page.getByRole('button', { name: /Run 40 trials/ }).click();
-    await expect(page.locator('#panel-server [data-role="trial-out"] .verdict-alarm')).toBeVisible();
-
-    const fresh = await page.locator('#panel-server [data-role="trial-out"] .verdict-pass').innerText();
-    const reused = await page
-      .locator('#panel-server [data-role="trial-out"] .verdict-alarm')
-      .innerText();
+    const observations = page.locator('#panel-server [data-role="trial-out"] .verdict-info');
+    await expect(observations).toHaveCount(2);
+    const fresh = await observations.filter({ hasText: 'Fresh randomness:' }).innerText();
+    const reused = await observations.filter({ hasText: 'Reused randomness:' }).innerText();
 
     const freshHits = Number(/(\d+)\/(\d+) correct/.exec(fresh)?.[1]);
     const trials = Number(/(\d+)\/(\d+) correct/.exec(fresh)?.[2]);
@@ -1574,6 +1572,13 @@ test('the server view separates finite observations from its privacy assumption'
   await panel.locator('button[data-index="0"]').click();
   await expect(panel).toContainText('A uniformly random guess would hit 1 in 64 times on this shelf.');
   await expect(panel).toContainText('The separate experiment measures one method over 40 trials on a 16-position shelf.');
+  await expect(panel).toContainText('No trials run yet.');
+  const hit = panel.locator('.verdict-info').filter({ hasText: 'You guessed 0, and that is the one.' });
+  await expect(hit).toBeVisible();
+  await panel.locator('button[data-index="1"]').press('Enter');
+  const miss = panel.locator('.verdict-info').filter({ hasText: 'You guessed 1. The 1 was at 0.' });
+  await expect(miss).toBeVisible();
+  await expect(miss).toContainText('A uniformly random guess would hit 1 in 64 times on this shelf.');
   await expect(panel).toContainText('No trials run yet.');
   await panel.getByText('Why independent randomness matters', { exact: true }).click();
   await expect(panel.getByText(/relies on decision Ring-LWE for the chosen parameters/)).toBeVisible();

@@ -271,19 +271,9 @@ export async function decodeAnswer(
 }
 
 /**
- * A real distinguishing attack on a query, run by the page.
- *
- * The statistic: take each ciphertext's constant c0 coefficient, centre it on
- * the median of all of them, and pick the largest deviation. Against a properly
- * randomized query every c0 is uniform and independent of the plaintext, so this
- * is a coin flip weighted 1/N. Against a query whose randomness was reused, the
- * zeros are all IDENTICAL and the one is exactly Delta away, so it is right
- * every time.
- *
- * It is deliberately the simplest attack that works, because the point is not
- * that this particular statistic is clever — it is that no statistic can do
- * better than 1/N on the honest query, and the crudest one possible saturates on
- * the broken query.
+ * The preset statistic for the classroom comparison. Its observed counts apply
+ * to the selected parameters and trials. The 1/N chance rate is for uniform
+ * guessing. The fresh-query privacy claim relies on computational Ring-LWE.
  */
 export function distinguishIndex(p: PirParams, ciphertexts: readonly Ciphertext[]): number {
   const heads = ciphertexts.map((ct) => centerLift(ct.c0[0], p.q));
