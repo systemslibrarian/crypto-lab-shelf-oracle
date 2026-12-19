@@ -63,8 +63,7 @@ function invalidateCaches(reason: string): void {
   // through its explicit loss, update, malformed-response and rebuild actions.
 }
 
-async function boot(): Promise<void> {
-  const lab = await Lab.create();
+function boot(lab: Lab): void {
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
   const mounted = new Set<PanelId>();
 
@@ -154,4 +153,34 @@ async function boot(): Promise<void> {
   activate('shelf');
 }
 
-void boot();
+const startup = document.querySelector<HTMLElement>('#shelf-startup')!;
+const startupStatus = document.querySelector<HTMLElement>('#shelf-startup-status')!;
+const retryStartup = document.querySelector<HTMLButtonElement>('#retry-shelf-startup')!;
+let isStarting = false;
+
+async function startShelf(): Promise<void> {
+  if (isStarting) return;
+  isStarting = true;
+  startupStatus.textContent = 'Preparing the shelf records and classroom key…';
+  retryStartup.setAttribute('aria-disabled', 'true');
+  let lab: Lab;
+  try {
+    lab = await Lab.create();
+  } catch {
+    startupStatus.textContent = 'Could not prepare the shelf. Retry to build its records and classroom key.';
+    retryStartup.hidden = false;
+    retryStartup.removeAttribute('aria-disabled');
+    isStarting = false;
+    return;
+  }
+
+  boot(lab);
+  document.querySelector<HTMLElement>('#exhibit-tabs')!.hidden = false;
+  if (document.activeElement === retryStartup) {
+    document.querySelector<HTMLButtonElement>('#tab-shelf')!.focus();
+  }
+  startup.hidden = true;
+}
+
+retryStartup.addEventListener('click', () => void startShelf());
+void startShelf();

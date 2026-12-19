@@ -1,5 +1,39 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
+
+test('an interrupted shelf startup offers a focused retry before enabling the exhibits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = () => {
+      crypto.getRandomValues = getRandomValues;
+      throw new DOMException('Classroom startup interruption', 'OperationError');
+    };
+  });
+  await page.goto('.');
+  const retry = page.getByRole('button', { name: 'Retry opening the shelf' });
+  const shelfTab = page.getByRole('tab', { name: 'The Shelf' });
+  await expect(page.locator('#shelf-startup-status')).toContainText('Could not prepare the shelf');
+  await expect(shelfTab).toHaveCount(0);
+  const scan = await new AxeBuilder({ page }).include('#shelf-startup')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await retry.press('Enter');
+  await expect(shelfTab).toBeFocused();
+  await expect(retry).toBeHidden();
+  const shelf = page.locator('#panel-shelf');
+  const size = shelf.locator('dt', { hasText: 'Record size' }).locator('xpath=following-sibling::dd[1]');
+  await expect(size).toHaveText(/512 bytes/);
+  await shelf.locator('#shelf-item-1').press('Enter');
+  const text = await shelf.locator('.code').first().textContent();
+  const payload = Buffer.alloc(496, 0x20);
+  Buffer.from(text!, 'utf8').copy(payload);
+  const checksum = createHash('sha256').update(payload).digest('hex').slice(0, 32);
+  await expect(shelf.locator('dt', { hasText: 'Record checksum' }).locator('xpath=following-sibling::dd[1]'))
+    .toHaveText(checksum);
+});
 
 /**
  * The claims suite: does the page tell the truth?

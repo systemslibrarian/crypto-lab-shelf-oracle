@@ -208,7 +208,7 @@
         multiply, parity, refresh and noise measurement on this page is computed, not scripted.
       </p>
 
-      <nav class="tabs" aria-label="Exhibits">
+      <nav class="tabs" id="exhibit-tabs" aria-label="Exhibits" hidden>
         <div class="tab-list" role="tablist" aria-label="Shelf Oracle exhibits">
           <button class="tab-btn" role="tab" id="tab-shelf" aria-selected="true" aria-controls="panel-shelf" data-panel="shelf">The Shelf</button>
           <button class="tab-btn" role="tab" id="tab-server" aria-selected="false" aria-controls="panel-server" data-panel="server" tabindex="-1">The Server's View</button>
@@ -222,7 +222,11 @@
       </nav>
 
       <main>
-        <section id="panel-shelf" class="panel" role="tabpanel" aria-labelledby="tab-shelf" tabindex="0"></section>
+        <div id="shelf-startup" class="panel">
+          <p id="shelf-startup-status" class="live-status" role="status">Preparing the shelf records and classroom key…</p>
+          <button id="retry-shelf-startup" class="btn" type="button" hidden>Retry opening the shelf</button>
+        </div>
+        <section id="panel-shelf" class="panel" role="tabpanel" aria-labelledby="tab-shelf" tabindex="0" hidden></section>
         <section id="panel-server" class="panel" role="tabpanel" aria-labelledby="tab-server" tabindex="0" hidden></section>
         <section id="panel-fold" class="panel" role="tabpanel" aria-labelledby="tab-fold" tabindex="0" hidden></section>
         <section id="panel-expand" class="panel" role="tabpanel" aria-labelledby="tab-expand" tabindex="0" hidden></section>
