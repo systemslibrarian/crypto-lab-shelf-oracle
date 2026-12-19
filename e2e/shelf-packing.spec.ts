@@ -99,9 +99,11 @@ test('the shelf table identifies both UTF-8 bytes of an accented character', asy
   await expect(rows.nth(7).locator('td')).toHaveText(['7', '0xc3', 'UTF-8 lead byte', '3', '12', '14, 15']);
   await expect(rows.nth(8).locator('td')).toHaveText(['8', '0xa9', 'UTF-8 continuation byte', '9', '10', '16, 17']);
 
-  await shelf.getByRole('button', { name: /position 0 Pride and Prejudice/ }).press('Enter');
+  const firstBook = shelf.getByRole('button', { name: /position 0 Pride and Prejudice/ });
+  await firstBook.press('Enter');
+  await expect(firstBook).toBeFocused();
   await expect(shelf.locator('code.code').first()).toContainText('Pride and Prejudice');
-  await disclosure.click();
+  await expect(shelf.locator('#shelf-packing')).toHaveJSProperty('open', true);
   await expect(rows.first().locator('td')).toHaveText(['0', '0x50', '"P"', '0', '5', '0, 1']);
 });
 

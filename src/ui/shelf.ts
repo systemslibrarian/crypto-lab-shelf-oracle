@@ -14,6 +14,7 @@ import { CATALOG_SIZE } from '../data/catalog';
  * a sentence and the numbers are a fact.
  */
 export function renderShelf(root: HTMLElement, lab: Lab): void {
+  const packingOpen = root.querySelector<HTMLDetailsElement>('#shelf-packing')?.open ?? false;
   clear(root);
   const s = lab.snapshot();
   const entry = s.entries[s.selectedIndex];
@@ -81,7 +82,7 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
         ['First 32 bytes', toHex(record, 32)],
       ]),
       el('p', { class: 'inline-note' }, 'The unkeyed checksum is the first 16 bytes of SHA-256 over the padded payload. It checks decoding and cannot authenticate a server response.'),
-      packingDisclosure(record, s.params.coeffsUsed),
+      packingDisclosure(record, s.params.coeffsUsed, packingOpen),
     ])
   );
 
@@ -197,7 +198,7 @@ function runControls(lab: Lab): HTMLElement[] {
   ];
 }
 
-function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement {
+function packingDisclosure(record: Uint8Array, coeffsUsed: number, open: boolean): HTMLElement {
   const nonzero = bytesToCoefficients(record, coeffsUsed).reduce(
     (count, coefficient) => count + Number(coefficient !== 0),
     0
@@ -237,7 +238,7 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
     ),
   ]);
 
-  return disclose('How a record becomes a polynomial', [
+  const details = disclose('How a record becomes a polynomial', [
     el(
       'p',
       {},
@@ -256,7 +257,9 @@ function packingDisclosure(record: Uint8Array, coeffsUsed: number): HTMLElement 
         `and how the noise terms combine. Compare the measured margin in Noise Exhaustion.`
     ),
     scroller('Byte-to-coefficient packing table', rows),
-  ]);
+  ], open);
+  details.id = 'shelf-packing';
+  return details;
 }
 
 function bind(root: HTMLElement, lab: Lab): void {
