@@ -123,6 +123,7 @@ function shelfControls(lab: Lab): HTMLElement {
       recordSelect,
     ]),
     el('div', { class: 'field' }, [el('label', { for: 'shelf-size' }, 'Shelf length'), shelfSelect]),
+    el('p', { id: 'shelf-config-error', class: 'inline-note', role: 'status' }),
     el(
       'p',
       { class: 'inline-note' },
@@ -268,13 +269,33 @@ function bind(root: HTMLElement, lab: Lab): void {
       lab.setSelectedIndex(Number(button.dataset.index));
     });
   });
+  async function updateShelf(change: () => Promise<void>): Promise<void> {
+    const status = () => root.querySelector<HTMLElement>('#shelf-config-error');
+    const currentStatus = status();
+    if (currentStatus) currentStatus.textContent = '';
+    try {
+      await change();
+    } catch {
+      const { recordBytes, shelfSize } = lab.snapshot();
+      const recordSize = root.querySelector<HTMLSelectElement>('#shelf-record-size');
+      const shelfLength = root.querySelector<HTMLSelectElement>('#shelf-size');
+      if (recordSize) recordSize.value = String(recordBytes);
+      if (shelfLength) shelfLength.value = String(shelfSize);
+      const error = status();
+      if (error) {
+        error.textContent =
+          `Shelf rebuild did not finish. The previous shelf is still active: ${shelfSize} records of ${recordBytes} bytes. Choose a size again to retry.`;
+      }
+    }
+  }
+
   const recordSelect = root.querySelector<HTMLSelectElement>('[data-role="record-size"]');
   recordSelect?.addEventListener('change', () => {
-    void lab.setRecordBytes(Number(recordSelect.value));
+    void updateShelf(() => lab.setRecordBytes(Number(recordSelect.value)));
   });
   const shelfSelect = root.querySelector<HTMLSelectElement>('[data-role="shelf-size"]');
   shelfSelect?.addEventListener('change', () => {
-    void lab.setShelfSize(Number(shelfSelect.value));
+    void updateShelf(() => lab.setShelfSize(Number(shelfSelect.value)));
   });
 
   const seedInput = root.querySelector<HTMLInputElement>('[data-role="seed"]');

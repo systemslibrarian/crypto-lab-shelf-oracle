@@ -133,6 +133,9 @@ export class Lab {
       this.entries = entries;
       this.records = records;
       this.plaintexts = plaintexts;
+    } catch (error) {
+      if (this.pendingShelf !== request) return;
+      throw error;
     } finally {
       if (this.pendingShelf === request) this.pendingShelf = null;
     }
