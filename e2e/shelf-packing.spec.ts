@@ -39,6 +39,41 @@ test('pinning the classroom seed scopes its effect to BFV and the two-server les
   await expect(shelf.locator('[data-role="seed-status"]')).toContainText('including the BFV secret key');
 });
 
+test('failed return to platform entropy keeps the classroom seed effective', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.goto('./');
+  const shelf = page.locator('#panel-shelf');
+  const seed = shelf.getByLabel('Run seed');
+  const unpin = shelf.getByRole('button', { name: 'Back to platform entropy' });
+  const current = shelf.locator('[data-role="seed-status"]');
+  await seed.fill('classroom-review');
+  await shelf.getByRole('button', { name: 'Pin this seed' }).press('Enter');
+  await expect(current).toContainText('Pinned to "classroom-review"');
+  await page.evaluate(() => {
+    const original = Crypto.prototype.getRandomValues;
+    Crypto.prototype.getRandomValues = function () {
+      Crypto.prototype.getRandomValues = original;
+      throw new Error('Classroom entropy unavailable');
+    };
+  });
+
+  await unpin.press('Enter');
+  await expect(shelf.locator('#shelf-seed-error')).toContainText('The previous seed and key are still active.');
+  await expect(unpin).toBeFocused();
+  await shelf.locator('.shelf-item').nth(1).press('Enter');
+  await expect(current).toContainText('Pinned to "classroom-review"');
+  await expect(seed).toHaveValue('classroom-review');
+
+  await unpin.press('Enter');
+  await expect(current).toContainText('Seeded from platform entropy.');
+  await expect(unpin).toBeDisabled();
+  await expect(seed).toHaveValue('');
+  await expect(seed).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#panel-shelf')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('a slower shelf rebuild cannot replace the records for a newer setting', async ({ page }) => {
   await page.goto('./');
   const shelf = page.locator('#panel-shelf');

@@ -191,9 +191,11 @@ export class Lab {
    * why the control says so in as many words wherever it appears.
    */
   async setSeed(seed: string | null): Promise<void> {
+    const rng = seed === null ? Rng.fromEntropy() : Rng.fromSeed(seed);
+    const sk = keyGen(this.params, rng);
     this.seed = seed;
-    this.rng = seed === null ? Rng.fromEntropy() : Rng.fromSeed(seed);
-    this.sk = keyGen(this.params, this.rng);
+    this.rng = rng;
+    this.sk = sk;
     this.emit(seed === null ? 'the run returned to platform entropy' : `the run seed was pinned to "${seed}"`);
   }
 

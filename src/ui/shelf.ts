@@ -181,6 +181,7 @@ function runControls(lab: Lab): HTMLElement[] {
       ),
       el('button', { class: 'btn', type: 'button', 'data-role': 'new-key' }, 'Draw a new secret key'),
     ]),
+    el('p', { id: 'shelf-seed-error', class: 'inline-note', role: 'status' }),
     el(
       'div',
       { 'data-role': 'seed-status' },
@@ -299,12 +300,31 @@ function bind(root: HTMLElement, lab: Lab): void {
   });
 
   const seedInput = root.querySelector<HTMLInputElement>('[data-role="seed"]');
+  const unpin = root.querySelector<HTMLButtonElement>('[data-role="unpin-seed"]');
+  async function changeSeed(seed: string | null): Promise<void> {
+    const status = root.querySelector<HTMLElement>('#shelf-seed-error')!;
+    const returnFocus = seed === null && document.activeElement === unpin;
+    const previousKey = lab.snapshot().sk;
+    status.textContent = '';
+    try {
+      await lab.setSeed(seed);
+    } catch {
+      const currentStatus = root.querySelector<HTMLElement>('#shelf-seed-error')!;
+      currentStatus.textContent = lab.snapshot().sk === previousKey
+        ? 'Seed change did not finish. The previous seed and key are still active. Try again.'
+        : 'Seed change did not finish. Check the active seed before trying again.';
+      return;
+    }
+    if (returnFocus && document.activeElement === document.body) {
+      root.querySelector<HTMLInputElement>('[data-role="seed"]')?.focus({ preventScroll: true });
+    }
+  }
   root.querySelector<HTMLButtonElement>('[data-role="pin-seed"]')?.addEventListener('click', () => {
     const value = (seedInput?.value ?? '').trim();
-    void lab.setSeed(value === '' ? null : value);
+    void changeSeed(value === '' ? null : value);
   });
-  root.querySelector<HTMLButtonElement>('[data-role="unpin-seed"]')?.addEventListener('click', () => {
-    void lab.setSeed(null);
+  unpin?.addEventListener('click', () => {
+    void changeSeed(null);
   });
   root.querySelector<HTMLButtonElement>('[data-role="new-key"]')?.addEventListener('click', () => {
     lab.regenerateKey();
