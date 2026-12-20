@@ -112,7 +112,9 @@ export function resetNoise(reason?: string): void {
   // sentence even though it never produced a verdict to discard.
   if (state.decoded || state.runFailure || state.retired || state.running) {
     state.retired = reason ?? null;
-    state.retiredInFlight = !state.decoded && !state.runFailure;
+    if (state.decoded || state.runFailure || state.running) {
+      state.retiredInFlight = state.running;
+    }
   }
   state.decoded = null;
   state.text = '';
