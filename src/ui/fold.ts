@@ -98,6 +98,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
   const expected = partialMessage(s.params, s.plaintexts, query.plainSelection, answer.folded);
   const measured = answer.folded === 0 ? null : noiseBudgetBits(s.params, s.sk, current, expected);
   const ceiling = maxBudgetBits(s.params);
+  const traceOpen = root.querySelector<HTMLDetailsElement>('[data-coefficient-trace]')?.open ?? false;
 
   clear(root);
 
@@ -225,7 +226,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
           `products and uniform record nibbles as modeling assumptions. Check the decoded record and ` +
           `its checksum for the result of this run.`
       ),
-      measured === null ? null : traceTable(lab, current, expected),
+      measured === null ? null : traceTable(lab, current, expected, traceOpen),
     ])
   );
 
@@ -318,10 +319,10 @@ function budgetMeter(measured: number, ceiling: number): HTMLElement {
   ]);
 }
 
-function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLElement {
+function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array, open: boolean): HTMLElement {
   const s = lab.snapshot();
   const t = traceCoefficient(s.params, s.sk, current, expected, 0);
-  return disclose('Open the decryption identity for one coefficient', [
+  const trace = disclose('Open the decryption identity for one coefficient', [
     el(
       'p',
       {},
@@ -349,7 +350,10 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array): HTMLEl
       `Every one of those numbers comes from the ciphertext currently on screen. Fold more records ` +
         `and see how the signed residual can grow or shrink while the encoded spacing stays fixed.`
     ),
-  ]);
+  ], open);
+  trace.setAttribute('data-coefficient-trace', '');
+  trace.querySelector('summary')?.setAttribute('data-role', 'coefficient-trace-summary');
+  return trace;
 }
 
 function partialDecryption(lab: Lab, current: Ciphertext): HTMLElement {
