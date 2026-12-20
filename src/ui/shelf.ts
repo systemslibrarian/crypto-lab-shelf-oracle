@@ -1,5 +1,5 @@
 import { append, card, clear, disclose, el, kv, panelStatus, scroller, verdict } from './dom';
-import type { Lab } from './state';
+import type { Lab, LabSnapshot } from './state';
 import { RECORD_SIZES, SHELF_SIZES } from '../pir/params';
 import { bytesToCoefficients, recordText, TAG_BYTES, toHex } from '../pir/records';
 import { CATALOG_SIZE } from '../data/catalog';
@@ -102,18 +102,19 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
 
 function shelfControls(lab: Lab): HTMLElement {
   const s = lab.snapshot();
+  const requested = s.pendingShelf ?? s;
   const recordSelect = el(
     'select',
     { id: 'shelf-record-size', 'data-role': 'record-size' },
     RECORD_SIZES.map((size) =>
-      el('option', { value: size, selected: size === s.recordBytes }, `${size} bytes`)
+      el('option', { value: size, selected: size === requested.recordBytes }, `${size} bytes`)
     )
   );
   const shelfSelect = el(
     'select',
     { id: 'shelf-size', 'data-role': 'shelf-size' },
     SHELF_SIZES.map((size) =>
-      el('option', { value: size, selected: size === s.shelfSize }, `${size} records`)
+      el('option', { value: size, selected: size === requested.shelfSize }, `${size} records`)
     )
   );
 
@@ -123,7 +124,7 @@ function shelfControls(lab: Lab): HTMLElement {
       recordSelect,
     ]),
     el('div', { class: 'field' }, [el('label', { for: 'shelf-size' }, 'Shelf length'), shelfSelect]),
-    el('p', { id: 'shelf-config-error', class: 'inline-note', role: 'status' }),
+    el('p', { id: 'shelf-config-error', class: 'inline-note', role: 'status' }, shelfRebuildStatus(s)),
     el(
       'p',
       { class: 'inline-note' },
@@ -139,6 +140,13 @@ function shelfControls(lab: Lab): HTMLElement {
         )
       : null,
   ]);
+}
+
+function shelfRebuildStatus(s: LabSnapshot): string {
+  const pending = s.pendingShelf;
+  if (!pending) return '';
+  return `Preparing ${pending.shelfSize} records of ${pending.recordBytes} bytes. ` +
+    `The displayed shelf still has ${s.shelfSize} records of ${s.recordBytes} bytes.`;
 }
 
 /**
@@ -273,9 +281,10 @@ function bind(root: HTMLElement, lab: Lab): void {
   async function updateShelf(change: () => Promise<void>): Promise<void> {
     const status = () => root.querySelector<HTMLElement>('#shelf-config-error');
     const currentStatus = status();
-    if (currentStatus) currentStatus.textContent = '';
     try {
-      await change();
+      const rebuilding = change();
+      if (currentStatus) currentStatus.textContent = shelfRebuildStatus(lab.snapshot());
+      await rebuilding;
     } catch {
       const { recordBytes, shelfSize } = lab.snapshot();
       const recordSize = root.querySelector<HTMLSelectElement>('#shelf-record-size');

@@ -99,6 +99,12 @@ test('a slower shelf rebuild cannot replace the records for a newer setting', as
   });
 
   await sizes.selectOption('128');
+  const status = shelf.locator('#shelf-config-error');
+  await expect(status).toHaveText('Preparing 64 records of 128 bytes. The displayed shelf still has 64 records of 512 bytes.');
+  await expect(shelf.getByText(/^512 bytes \(/)).toBeVisible();
+  await shelf.getByRole('button', { name: /^position 1 / }).press('Enter');
+  await expect(sizes).toHaveValue('128');
+  await expect(status).toContainText('The displayed shelf still has 64 records of 512 bytes.');
   await shelf.getByLabel('Shelf length', { exact: true }).selectOption('32');
   await sizes.selectOption('256');
   const checksum = shelf.getByText('Record checksum', { exact: true })
@@ -116,6 +122,7 @@ test('a slower shelf rebuild cannot replace the records for a newer setting', as
   });
   await releaseFirst.dispose();
   await expect(sizes).toHaveValue('256');
+  await expect(status).toBeEmpty();
   await expect(shelf.locator('.shelf-item')).toHaveCount(32);
   await expect(checksum).toHaveText(expected);
 });

@@ -31,6 +31,7 @@ export interface LabSnapshot {
   readonly entries: readonly ShelfEntry[];
   readonly records: readonly Uint8Array[];
   readonly plaintexts: readonly Int32Array[];
+  readonly pendingShelf: Readonly<{ recordBytes: number; shelfSize: number }> | null;
 }
 
 /**
@@ -83,6 +84,7 @@ export class Lab {
       entries: this.entries,
       records: this.records,
       plaintexts: this.plaintexts,
+      pendingShelf: this.pendingShelf,
     };
   }
 
