@@ -94,7 +94,7 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
     ])
   );
 
-  append(root, card('What is hidden, and by what', [claimTable(), forwardLinks()]));
+  append(root, card('What is hidden, and by what', [claimTable(), forwardLinks(s.shelfSize)]));
 
   append(
     root,
@@ -211,9 +211,11 @@ export function renderScope(root: HTMLElement, lab: Lab): void {
     root,
     state.pendingQuery
       ? 'Running a query.'
-      : state.log.length === 0
-        ? 'The observer has seen no queries yet.'
-        : `The observer has seen ${state.log.length} quer${state.log.length === 1 ? 'y' : 'ies'}, ` +
+      : state.retired
+        ? `Observer log retired: ${state.retired}.`
+        : state.log.length === 0
+          ? 'The observer has seen no queries yet.'
+          : `The observer has seen ${state.log.length} quer${state.log.length === 1 ? 'y' : 'ies'}, ` +
           `with request times and serialized sizes in the log.`
   );
 
@@ -361,7 +363,7 @@ function claimTable(): HTMLElement {
   return scroller('What PIR hides and does not hide', table);
 }
 
-function forwardLinks(): HTMLElement {
+function forwardLinks(shelfSize: number): HTMLElement {
   return el('div', {}, [
     el('h4', {}, 'Where the rest of this goes'),
     el('ul', { class: 'stack-list', role: 'list' }, [
@@ -390,9 +392,10 @@ function forwardLinks(): HTMLElement {
           'ORAM Vault'
         ),
         ' — Path ORAM (Stefanov et al., CCS 2013) hides a logical access sequence from a server ' +
-          'that observes data-dependent physical storage locations. This page’s BFV routes perform ' +
-          'the same full 64-record scan on every query; its stateful route touches eight records ' +
-          'online only after a full setup stream and with private consumable hint state. Neither is ' +
+          'that observes data-dependent physical storage locations. ' +
+          `The direct BFV route scans all ${shelfSize} records on the current shelf. ` +
+          'The compressed route always scans its fixed 64-record catalog. The stateful route touches eight records ' +
+          'online only after a full setup stream and with private consumable hint state. None of these routes is ' +
           'an ORAM position map or stash, and visible timing and count remain traffic metadata.',
       ]),
       el('li', { role: 'listitem' }, [
