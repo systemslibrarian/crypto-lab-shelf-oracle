@@ -818,12 +818,12 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await expect(page.locator('#panel-shelf .kv dd').first()).toContainText('512 bytes');
 
   // A tiled shelf past the authored catalog, which adds the tiling note after
-  // the per-query cost note (the cost note is always first).
+  // the per-query cost note. The separate configuration status may precede it.
   await page.selectOption('#shelf-size', '128');
   await expect(page.locator('#panel-shelf .shelf-item')).toHaveCount(128);
-  await expect(page.locator('#panel-shelf .inline-note').first()).toContainText(
-    'the client sends 128 selector ciphertexts'
-  );
+  await expect(
+    page.locator('#panel-shelf .inline-note').filter({ hasText: 'For each direct query, the client sends' })
+  ).toContainText('the client sends 128 selector ciphertexts');
   await expect(
     page.locator('#panel-shelf .inline-note').filter({ hasText: 'Past 64 the catalog is tiled' })
   ).toBeVisible();
