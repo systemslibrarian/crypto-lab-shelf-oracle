@@ -330,6 +330,13 @@ function readbackVerified(exchange: ExchangeView): boolean {
 }
 
 function exchangeOutput(): HTMLElement {
+  if (state.busy) {
+    return el(
+      'p',
+      { class: 'status-line', 'data-role': 'stateful-transcript-pending' },
+      'Current exchange evidence is unavailable while this operation is in progress.'
+    );
+  }
   const last = state.last;
   if (!last) {
     return el('div', {}, [
