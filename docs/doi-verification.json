@@ -1,0 +1,74 @@
+{
+  "checkedUtc": "2026-12-21T11:55:44.204350+00:00",
+  "scope": "Bibliographic DOI, author and edition checks for defining constructions and secure-implementation standards. No changes to cryptographic algorithms, attack exercises, hardness estimates or existing research claims; rollout acceptance states unchanged.",
+  "records": [
+    {
+      "catalogId": "EP2017-1142",
+      "catalogRowAtCheck": 20243,
+      "doi": "10.1109/SP.2018.00062",
+      "crossrefDoi": "10.1109/sp.2018.00062",
+      "title": "PIR with Compressed Queries and Amortized Query Processing",
+      "authors": [
+        "Sebastian Angel",
+        "Hao Chen",
+        "Kim Laine",
+        "Srinath Setty"
+      ],
+      "year": 2018,
+      "publisher": "IEEE",
+      "venue": "2018 IEEE Symposium on Security and Privacy (SP)",
+      "crossrefPages": "962-979",
+      "officialSource": "https://ieeexplore.ieee.org/document/8418648/",
+      "crossrefSource": "https://api.crossref.org/works/10.1109/SP.2018.00062",
+      "editionNote": "The DOI identifies the proceedings edition. The lab names associated ePrint reports and bounded adaptations separately; no protocol-version or performance/theorem equivalence is certified."
+    },
+    {
+      "catalogId": "CL302",
+      "catalogRowAtCheck": 410,
+      "doi": "10.1109/SP54263.2024.00055",
+      "crossrefDoi": "10.1109/sp54263.2024.00055",
+      "title": "Piano: Extremely Simple, Single-Server PIR with Sublinear Server Computation",
+      "authors": [
+        "Mingxun Zhou",
+        "Andrew Park",
+        "Wenting Zheng",
+        "Elaine Shi"
+      ],
+      "year": 2024,
+      "publisher": "IEEE",
+      "venue": "2024 IEEE Symposium on Security and Privacy (SP)",
+      "crossrefPages": "4296-4314",
+      "officialSource": "https://ieeexplore.ieee.org/document/10646686/",
+      "crossrefSource": "https://api.crossref.org/works/10.1109/SP54263.2024.00055",
+      "editionNote": "The DOI identifies the proceedings edition. The lab names associated ePrint reports and bounded adaptations separately; no protocol-version or performance/theorem equivalence is certified.",
+      "officialPreprintAuthors": [
+        "Mingxun Zhou",
+        "Andrew Park",
+        "Elaine Shi",
+        "Wenting Zheng"
+      ],
+      "bylineNote": "The available ePrint title page and coauthor publication list put Shi before Zheng; Crossref’s deposited proceedings metadata puts Zheng before Shi. The visible first-author et-al citation leaves that ordering unresolved.",
+      "officialPreprint": "https://eprint.iacr.org/2023/452"
+    }
+  ],
+  "otherReferences": [
+    {
+      "label": "BFV encryption construction",
+      "citation": "Junfeng Fan, Frederik Vercauteren. Somewhat Practical Fully Homomorphic Encryption. Cryptology ePrint Archive, Report 2012/144, 2012.",
+      "doi": null,
+      "catalogId": "CL343",
+      "checkedUtc": "2026-12-21",
+      "officialSource": "https://eprint.iacr.org/2012/144",
+      "linkLabel": "Official ePrint report",
+      "noDoiReason": "This entry identifies the ePrint report 2012/144; no DOI for that report has been verified, and no related construction’s DOI is substituted.",
+      "note": "Construction reference for the separate homomorphic-encryption path used by the direct and compressed routes.",
+      "title": "Somewhat Practical Fully Homomorphic Encryption",
+      "authors": [
+        "Junfeng Fan",
+        "Frederik Vercauteren"
+      ],
+      "year": 2012,
+      "identifier": "ePrint 2012/144"
+    }
+  ]
+}

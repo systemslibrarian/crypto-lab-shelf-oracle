@@ -1,0 +1,29 @@
+[
+  {
+    "label": "Compressed-query PIR construction",
+    "citation": "Sebastian Angel et al. PIR with Compressed Queries and Amortized Query Processing. 2018 IEEE Symposium on Security and Privacy (SP), pp. 962-979.",
+    "doi": "10.1109/SP.2018.00062",
+    "catalogId": "EP2017-1142",
+    "checkedUtc": "2026-12-21",
+    "note": "Published construction reference for the separately documented teaching adaptation."
+  },
+  {
+    "label": "Stateful-preprocessing PIR construction",
+    "citation": "Mingxun Zhou et al. Piano: Extremely Simple, Single-Server PIR with Sublinear Server Computation. 2024 IEEE Symposium on Security and Privacy (SP), pp. 4296-4314.",
+    "doi": "10.1109/SP54263.2024.00055",
+    "catalogId": "CL302",
+    "checkedUtc": "2026-12-21",
+    "note": "Published construction reference for the separately documented teaching adaptation."
+  },
+  {
+    "label": "BFV encryption construction",
+    "citation": "Junfeng Fan, Frederik Vercauteren. Somewhat Practical Fully Homomorphic Encryption. Cryptology ePrint Archive, Report 2012/144, 2012.",
+    "doi": null,
+    "catalogId": "CL343",
+    "checkedUtc": "2026-12-21",
+    "officialSource": "https://eprint.iacr.org/2012/144",
+    "linkLabel": "Official ePrint report",
+    "noDoiReason": "This entry identifies the ePrint report 2012/144; no DOI for that report has been verified, and no related construction’s DOI is substituted.",
+    "note": "Construction reference for the separate homomorphic-encryption path used by the direct and compressed routes."
+  }
+]

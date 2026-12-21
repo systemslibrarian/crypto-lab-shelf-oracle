@@ -227,3 +227,15 @@ At those defaults the budget display is capped at `log2(⌊q/t⌋) = 21.91` bits
 
 *"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
 
+
+## Further reading
+
+<!-- BEGIN GENERATED FURTHER READING -->
+
+- **Compressed-query PIR construction.** Sebastian Angel et al. PIR with Compressed Queries and Amortized Query Processing. 2018 IEEE Symposium on Security and Privacy (SP), pp. 962-979. [doi:10.1109/SP.2018.00062](https://doi.org/10.1109/SP.2018.00062). Published construction reference for the separately documented teaching adaptation.
+- **Stateful-preprocessing PIR construction.** Mingxun Zhou et al. Piano: Extremely Simple, Single-Server PIR with Sublinear Server Computation. 2024 IEEE Symposium on Security and Privacy (SP), pp. 4296-4314. [doi:10.1109/SP54263.2024.00055](https://doi.org/10.1109/SP54263.2024.00055). Published construction reference for the separately documented teaching adaptation.
+- **BFV encryption construction.** Junfeng Fan, Frederik Vercauteren. Somewhat Practical Fully Homomorphic Encryption. Cryptology ePrint Archive, Report 2012/144, 2012. [Official ePrint report](https://eprint.iacr.org/2012/144). Construction reference for the separate homomorphic-encryption path used by the direct and compressed routes.
+
+<!-- END GENERATED FURTHER READING -->
+
+The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.

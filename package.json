@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run reading:check && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:a11y": "playwright test",
-    "test:mutations": "node scripts/mutations.mjs"
+    "test:mutations": "node scripts/mutations.mjs",
+    "reading:write": "node scripts/reading-sync.mjs write",
+    "reading:check": "node scripts/reading-sync.mjs check"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -18,7 +20,7 @@
     "@playwright/test": "^1.64.0",
     "@types/node": "^26.6.5",
     "typescript": "~7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.3.7",
     "vitest": "^5.0.4"
   }
 }
