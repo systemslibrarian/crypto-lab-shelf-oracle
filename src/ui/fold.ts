@@ -243,7 +243,7 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
             `encrypt zero. The readout below shows what rounding actually decoded.`
     ),
     measured === null ? null : el('code', { class: 'code code-dim' }, toHex(serializeCiphertext(s.params, current), 48) + ' …'),
-    measured === null ? null : partialDecryption(lab, current),
+    measured === null || state.decoded ? null : partialDecryption(lab, current, state.finished),
     answer.folded === s.shelfSize ? finalOutput(lab) : null,
   ]));
 
@@ -277,6 +277,8 @@ export function renderFold(root: HTMLElement, lab: Lab): void {
         ? `${state.decoded.failure.code}. The teaching decoder flagged the response.`
         : `Retrieved position ${s.selectedIndex}: ${s.entries[s.selectedIndex].title}. ` +
           `${measured.toFixed(2)} bits of noise budget left.`
+      : state.finished
+      ? `${answer.folded} of ${s.shelfSize} records folded in. Checking the decoded record.`
       : `${answer.folded} of ${s.shelfSize} records folded in. ` +
         `${measured.toFixed(2)} bits of noise budget remaining.`
   );
@@ -356,13 +358,15 @@ function traceTable(lab: Lab, current: Ciphertext, expected: Int32Array, open: b
   return trace;
 }
 
-function partialDecryption(lab: Lab, current: Ciphertext): HTMLElement {
+function partialDecryption(lab: Lab, current: Ciphertext, checkingFullResponse: boolean): HTMLElement {
   const s = lab.snapshot();
   const coefficients = decrypt(s.params, s.sk, current);
   const { bytes, outOfRange } = coefficientsToBytes(coefficients, s.recordBytes);
   const allZero = bytes.every((b) => b === 0);
   return el('div', {}, [
-    el('h4', {}, 'Decrypted right now, mid-computation'),
+    el('h4', {}, checkingFullResponse
+      ? 'Rounded bytes before the response checks'
+      : 'Decrypted right now, mid-computation'),
     allZero
       ? verdict('info', 'The currently decoded record bytes are all zero.')
       : el('code', { class: 'code' }, recordText(bytes) || '(no printable text yet)'),
