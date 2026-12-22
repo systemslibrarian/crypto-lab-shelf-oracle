@@ -14,6 +14,7 @@ import { CATALOG_SIZE } from '../data/catalog';
  * a sentence and the numbers are a fact.
  */
 export function renderShelf(root: HTMLElement, lab: Lab): void {
+  const previousSeedInput = root.querySelector<HTMLInputElement>('#run-seed');
   const packingOpen = root.querySelector<HTMLDetailsElement>('#shelf-packing')?.open ?? false;
   clear(root);
   const s = lab.snapshot();
@@ -87,6 +88,12 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
   );
 
   append(root, card('This run', runControls(lab)));
+
+  // Preserve edits during a shelf redraw. A different active seed supersedes the draft.
+  const seedInput = root.querySelector<HTMLInputElement>('#run-seed')!;
+  if (previousSeedInput?.defaultValue === seedInput.defaultValue) {
+    seedInput.value = previousSeedInput.value;
+  }
 
   announce(
     root,
@@ -326,8 +333,10 @@ function bind(root: HTMLElement, lab: Lab): void {
         : 'Seed change did not finish. Check the active seed before trying again.';
       return;
     }
+    const activeInput = root.querySelector<HTMLInputElement>('#run-seed')!;
+    activeInput.value = activeInput.defaultValue;
     if (returnFocus && document.activeElement === document.body) {
-      root.querySelector<HTMLInputElement>('[data-role="seed"]')?.focus({ preventScroll: true });
+      activeInput.focus({ preventScroll: true });
     }
   }
   seedInput.addEventListener('input', () => {

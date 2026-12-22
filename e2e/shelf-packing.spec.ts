@@ -189,3 +189,33 @@ test('direct-query work scales with the number of shelf positions', async ({ pag
   }
   await expect(shelf.getByText(/Past 64 the catalog is tiled/)).toBeVisible();
 });
+
+test('a seed draft survives shelf redraws until the student pins it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('./');
+  const shelf = page.getByRole('tabpanel', { name: 'The Shelf' });
+  const input = shelf.getByRole('textbox', { name: 'Run seed' });
+  const pin = shelf.getByRole('button', { name: 'Pin this seed' });
+  const status = shelf.locator('[data-role="seed-status"]');
+
+  await input.fill('  catalog-classroom  ');
+  const book = shelf.getByRole('button', { name: /^position 1 / });
+  await book.press('Enter');
+  await expect(book).toHaveAttribute('aria-pressed', 'true');
+  await expect(book).toBeFocused();
+  await expect(input).toHaveValue('  catalog-classroom  ');
+  await expect(status).toContainText('Seeded from platform entropy.');
+
+  await shelf.getByLabel('Record size', { exact: true }).selectOption('256');
+  await expect(shelf.getByText(/^256 bytes \(/)).toBeVisible();
+  await expect(input).toHaveValue('  catalog-classroom  ');
+  await pin.press('Enter');
+  await expect(status).toContainText('Pinned to "catalog-classroom"');
+  await expect(input).toHaveValue('catalog-classroom');
+
+  await input.fill('uncommitted-next-seed');
+  await shelf.getByRole('button', { name: 'Back to platform entropy' }).press('Enter');
+  await expect(status).toContainText('Seeded from platform entropy.');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+});
