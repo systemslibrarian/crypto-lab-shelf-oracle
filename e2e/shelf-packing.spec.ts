@@ -219,3 +219,37 @@ test('a seed draft survives shelf redraws until the student pins it', async ({ p
   await expect(input).toHaveValue('');
   await expect(input).toBeFocused();
 });
+
+test('a rejected seed draft keeps its field error when the reader changes books', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('./');
+  const shelf = page.getByRole('tabpanel', { name: 'The Shelf' });
+  const input = shelf.getByRole('textbox', { name: 'Run seed' });
+  const pin = shelf.getByRole('button', { name: 'Pin this seed' });
+  const warning = shelf.locator('#shelf-seed-error');
+
+  await input.fill('   ');
+  await pin.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+
+  const book = shelf.getByRole('button', { name: /^position 1 / });
+  await book.press('Enter');
+  await expect(book).toBeFocused();
+  await expect(book).toHaveAttribute('aria-pressed', 'true');
+  await expect(input).toHaveValue('   ');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAccessibleDescription(/Enter a classroom seed to pin/);
+  await expect(warning).toContainText('Enter a classroom seed to pin');
+  await expect(shelf.locator('[data-role="seed-status"]')).toContainText('Seeded from platform entropy');
+  const scan = await new AxeBuilder({ page }).include('#run-seed').include('#shelf-seed-error')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await input.fill('  classroom-example  ');
+  await expect(input).not.toHaveAttribute('aria-invalid');
+  await expect(warning).toBeEmpty();
+  await pin.press('Enter');
+  await expect(shelf.locator('[data-role="seed-status"]')).toContainText('Pinned to "classroom-example"');
+  await expect(input).toHaveValue('classroom-example');
+});

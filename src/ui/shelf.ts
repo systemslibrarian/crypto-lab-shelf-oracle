@@ -4,6 +4,8 @@ import { RECORD_SIZES, SHELF_SIZES } from '../pir/params';
 import { bytesToCoefficients, recordText, TAG_BYTES, toHex } from '../pir/records';
 import { CATALOG_SIZE } from '../data/catalog';
 
+const BLANK_SEED_ERROR = 'Enter a classroom seed to pin. Use Back to platform entropy to unpin.';
+
 /**
  * Act one: the shelf.
  *
@@ -93,6 +95,10 @@ export function renderShelf(root: HTMLElement, lab: Lab): void {
   const seedInput = root.querySelector<HTMLInputElement>('#run-seed')!;
   if (previousSeedInput?.defaultValue === seedInput.defaultValue) {
     seedInput.value = previousSeedInput.value;
+    if (previousSeedInput.getAttribute('aria-invalid') === 'true') {
+      seedInput.setAttribute('aria-invalid', 'true');
+      root.querySelector<HTMLElement>('#shelf-seed-error')!.textContent = BLANK_SEED_ERROR;
+    }
   }
 
   announce(
@@ -349,7 +355,7 @@ function bind(root: HTMLElement, lab: Lab): void {
     const value = seedInput.value.trim();
     if (!value) {
       seedInput.setAttribute('aria-invalid', 'true');
-      seedError.textContent = 'Enter a classroom seed to pin. Use Back to platform entropy to unpin.';
+      seedError.textContent = BLANK_SEED_ERROR;
       seedInput.focus();
       return;
     }
