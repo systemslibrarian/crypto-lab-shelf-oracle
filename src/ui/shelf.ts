@@ -179,6 +179,7 @@ function runControls(lab: Lab): HTMLElement[] {
           value: s.seed ?? '',
           placeholder: 'e.g. shelf-oracle',
           maxlength: '40',
+          'aria-describedby': 'shelf-seed-error',
         }),
       ]),
       el('button', { class: 'btn', type: 'button', 'data-role': 'pin-seed' }, 'Pin this seed'),
@@ -308,13 +309,14 @@ function bind(root: HTMLElement, lab: Lab): void {
     void updateShelf(() => lab.setShelfSize(Number(shelfSelect.value)));
   });
 
-  const seedInput = root.querySelector<HTMLInputElement>('[data-role="seed"]');
+  const seedInput = root.querySelector<HTMLInputElement>('[data-role="seed"]')!;
+  const seedError = root.querySelector<HTMLElement>('#shelf-seed-error')!;
   const unpin = root.querySelector<HTMLButtonElement>('[data-role="unpin-seed"]');
   async function changeSeed(seed: string | null): Promise<void> {
-    const status = root.querySelector<HTMLElement>('#shelf-seed-error')!;
     const returnFocus = seed === null && document.activeElement === unpin;
     const previousKey = lab.snapshot().sk;
-    status.textContent = '';
+    seedInput.removeAttribute('aria-invalid');
+    seedError.textContent = '';
     try {
       await lab.setSeed(seed);
     } catch {
@@ -328,9 +330,21 @@ function bind(root: HTMLElement, lab: Lab): void {
       root.querySelector<HTMLInputElement>('[data-role="seed"]')?.focus({ preventScroll: true });
     }
   }
+  seedInput.addEventListener('input', () => {
+    if (seedInput.value.trim()) {
+      seedInput.removeAttribute('aria-invalid');
+      seedError.textContent = '';
+    }
+  });
   root.querySelector<HTMLButtonElement>('[data-role="pin-seed"]')?.addEventListener('click', () => {
-    const value = (seedInput?.value ?? '').trim();
-    void changeSeed(value === '' ? null : value);
+    const value = seedInput.value.trim();
+    if (!value) {
+      seedInput.setAttribute('aria-invalid', 'true');
+      seedError.textContent = 'Enter a classroom seed to pin. Use Back to platform entropy to unpin.';
+      seedInput.focus();
+      return;
+    }
+    void changeSeed(value);
   });
   unpin?.addEventListener('click', () => {
     void changeSeed(null);

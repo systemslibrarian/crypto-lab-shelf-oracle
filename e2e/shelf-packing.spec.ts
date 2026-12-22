@@ -2,6 +2,34 @@ import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('blank pin attempts preserve the active classroom seed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  const shelf = page.getByRole('tabpanel', { name: 'The Shelf' });
+  const input = shelf.getByRole('textbox', { name: 'Run seed' });
+  const pin = shelf.getByRole('button', { name: 'Pin this seed' });
+  const unpin = shelf.getByRole('button', { name: 'Back to platform entropy' });
+  const status = shelf.locator('[data-role="seed-status"]');
+  await input.fill('library-classroom');
+  await pin.press('Enter');
+  await expect(status).toContainText('Pinned to "library-classroom"');
+  await input.fill('   ');
+  await pin.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAccessibleDescription(/Enter a classroom seed to pin/);
+  await expect(status).toContainText('Pinned to "library-classroom"');
+  const scan = await new AxeBuilder({ page }).include('#run-seed').include('#shelf-seed-error')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+  await input.fill('another-classroom-seed');
+  await expect(input).not.toHaveAttribute('aria-invalid');
+  await pin.press('Enter');
+  await expect(status).toContainText('Pinned to "another-classroom-seed"');
+  await unpin.press('Enter');
+  await expect(status).toContainText('Seeded from platform entropy');
+});
+
 test('packed slots and nonzero coefficients describe the selected record', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 860 });
   await page.goto('./');
