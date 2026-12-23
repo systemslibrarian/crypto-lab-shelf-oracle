@@ -16,10 +16,12 @@ import type { Page } from '@playwright/test';
  * `<select>` and text `<input>` — but tokens are discarded by
  * overrides, and that is what this oracle exists to measure rather than trust.
  * Several shapes on this page override or bypass it: `.btn-primary` and the
- * selected `.tab-btn` and `.shelf-item` repaint their border the SAME colour
- * as their own accent fill, so they have no edge of their own and live or die
- * by fill-vs-surround; every `:hover` state repaints the fill as a
- * `color-mix()`; and the `.ct-tile[data-mark]` and `.pill-*` states recolour
+ * selected `.shelf-item` repaint their border the SAME colour as their own
+ * accent fill, so they have no edge of their own and live or die by
+ * fill-vs-surround; the exhibit strip's `.tab-btn` cells are delineated by
+ * their own top and left `--control-border` lines only, the selected one
+ * adding a 3px `--accent` underline; every `:hover` state repaints the fill as
+ * a `color-mix()`; and the `.ct-tile[data-mark]` and `.pill-*` states recolour
  * both border and fill toward a semantic tone. This oracle judges each control
  * as painted, at every driven state — including the folded-tile, guess-hit and
  * guess-miss recolourings only the drive reaches.
@@ -505,9 +507,10 @@ export async function auditNonText(page: Page, within = 'body *'): Promise<NonTe
       // delineated by one side only — elsewhere in this fleet that reported
       // 1.12:1 for a selected tab whose entire boundary was a 3px
       // `border-bottom` underline, the ARIA tab pattern's normal delineator.
-      // This lab's tabs and tiles happen to paint all four sides today; the
-      // per-side walk is what keeps that an implementation detail rather than a
-      // load-bearing assumption. It matters most for `.verdict`, which declares
+      // This lab's strip cells paint their top and left sides (the list draws
+      // the right and bottom edge) and its tiles all four; the per-side walk is
+      // what keeps that an implementation detail rather than a load-bearing
+      // assumption. It matters most for `.verdict`, which declares
       // `border: 1px solid transparent` and then recolours it per tone — four
       // painted sides in every state the drive reaches, none in the base rule.
       //

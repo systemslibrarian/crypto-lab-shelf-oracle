@@ -213,13 +213,6 @@ The fold trace shows both the signed difference from the encoded signal `Δ·m` 
 
 At those defaults the budget display is capped at `log2(⌊q/t⌋) = 21.91` bits. An empty fold has no measured margin or decryption readout. A freshly encrypted record measures about **16.5** bits because encryption adds sampled error, and the finished 64-record answer measures about **7.6** in the example. At `q = 2¹⁸` the same query exhausts and the page says so through the record’s unkeyed checksum, coefficient checks and measured margin.
 
----
-
-*One of the browser demos in the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
-
-*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
-
-
 ## Further reading
 
 <!-- BEGIN GENERATED FURTHER READING -->
@@ -250,3 +243,9 @@ The page and this list share `src/reading.json`. Run `npm run reading:write` in 
 - [ORAM Vault](https://systemslibrarian.github.io/crypto-lab-oram-vault/)
 
 <!-- END GENERATED RELATED DEMOS -->
+
+---
+
+*One of the browser demos in the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
+
+*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*

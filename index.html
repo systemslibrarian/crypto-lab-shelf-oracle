@@ -199,25 +199,16 @@
         </p>
       </div>
 
-      <p class="scope-note">
-        <strong>Not production cryptography.</strong> This is a teaching implementation: schoolbook
-        record products, exact NTT/CRT only for dense expansion-key products, no constant-time
-        discipline, the secret key in ordinary browser memory, and a 64-record shelf. Both
-        "servers" are objects in this page — no network is involved. What is real is the
-        mathematics and state transition: every ciphertext, substitution, key switch, homomorphic
-        multiply, parity, refresh and noise measurement on this page is computed, not scripted.
-      </p>
-
-      <nav class="tabs" id="exhibit-tabs" aria-label="Exhibits" hidden>
-        <div class="tab-list" role="tablist" aria-label="Shelf Oracle exhibits">
-          <button class="tab-btn" role="tab" id="tab-shelf" aria-selected="true" aria-controls="panel-shelf" data-panel="shelf">The Shelf</button>
-          <button class="tab-btn" role="tab" id="tab-server" aria-selected="false" aria-controls="panel-server" data-panel="server" tabindex="-1">The Server's View</button>
-          <button class="tab-btn" role="tab" id="tab-fold" aria-selected="false" aria-controls="panel-fold" data-panel="fold" tabindex="-1">Homomorphic Selection</button>
-          <button class="tab-btn" role="tab" id="tab-expand" aria-selected="false" aria-controls="panel-expand" data-panel="expand" tabindex="-1">Compressed Query</button>
-          <button class="tab-btn" role="tab" id="tab-stateful" aria-selected="false" aria-controls="panel-stateful" data-panel="stateful" tabindex="-1">Stateful PIR</button>
-          <button class="tab-btn" role="tab" id="tab-versus" aria-selected="false" aria-controls="panel-versus" data-panel="versus" tabindex="-1">One Server vs Two</button>
-          <button class="tab-btn" role="tab" id="tab-noise" aria-selected="false" aria-controls="panel-noise" data-panel="noise" tabindex="-1">Noise Exhaustion</button>
-          <button class="tab-btn" role="tab" id="tab-scope" aria-selected="false" aria-controls="panel-scope" data-panel="scope" tabindex="-1">What It Does Not Hide</button>
+      <nav id="exhibit-tabs" aria-label="Exhibits" hidden>
+        <div class="exhibit-strip" role="tablist" aria-label="Shelf Oracle exhibits">
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-shelf" aria-selected="true" aria-controls="panel-shelf" data-panel="shelf"><span class="exhibit-strip-num" aria-hidden="true">01</span> The Shelf</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-server" aria-selected="false" aria-controls="panel-server" data-panel="server" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">02</span> The Server's View</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-fold" aria-selected="false" aria-controls="panel-fold" data-panel="fold" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">03</span> Homomorphic Selection</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-expand" aria-selected="false" aria-controls="panel-expand" data-panel="expand" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">04</span> Compressed Query</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-stateful" aria-selected="false" aria-controls="panel-stateful" data-panel="stateful" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">05</span> Stateful PIR</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-versus" aria-selected="false" aria-controls="panel-versus" data-panel="versus" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">06</span> One Server vs Two</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-noise" aria-selected="false" aria-controls="panel-noise" data-panel="noise" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">07</span> Noise Exhaustion</button>
+          <button class="tab-btn exhibit-strip-item" role="tab" id="tab-scope" aria-selected="false" aria-controls="panel-scope" data-panel="scope" tabindex="-1"><span class="exhibit-strip-num" aria-hidden="true">08</span> What It Does Not Hide</button>
         </div>
       </nav>
 
@@ -234,6 +225,15 @@
         <section id="panel-versus" class="panel" role="tabpanel" aria-labelledby="tab-versus" tabindex="0" hidden></section>
         <section id="panel-noise" class="panel" role="tabpanel" aria-labelledby="tab-noise" tabindex="0" hidden></section>
         <section id="panel-scope" class="panel" role="tabpanel" aria-labelledby="tab-scope" tabindex="0" hidden></section>
+
+        <p class="scope-note">
+          <strong>Not production cryptography.</strong> This is a teaching implementation: schoolbook
+          record products, exact NTT/CRT only for dense expansion-key products, no constant-time
+          discipline, the secret key in ordinary browser memory, and a 64-record shelf. Both
+          "servers" are objects in this page — no network is involved. What is real is the
+          mathematics and state transition: every ciphertext, substitution, key switch, homomorphic
+          multiply, parity, refresh and noise measurement on this page is computed, not scripted.
+        </p>
       </main>
 
       <!-- BEGIN GENERATED FURTHER READING -->
@@ -271,14 +271,6 @@
 <!-- END GENERATED RELATED DEMOS -->
 
 <footer class="scripture-footer">
-        <p class="footer-links">
-          Related demos:
-          <a href="https://systemslibrarian.github.io/crypto-lab-oblivious-shelf/" target="_blank" rel="noopener noreferrer">crypto-lab-oblivious-shelf</a> ·
-          <a href="https://systemslibrarian.github.io/crypto-lab-patron-shield/" target="_blank" rel="noopener noreferrer">crypto-lab-patron-shield</a> ·
-          <a href="https://systemslibrarian.github.io/crypto-lab-fhe-arena/" target="_blank" rel="noopener noreferrer">crypto-lab-fhe-arena</a> ·
-          <a href="https://systemslibrarian.github.io/crypto-lab-search-vault/" target="_blank" rel="noopener noreferrer">crypto-lab-search-vault</a> ·
-          <a href="https://systemslibrarian.github.io/crypto-lab-oram-vault/" target="_blank" rel="noopener noreferrer">crypto-lab-oram-vault</a>
-        </p>
         <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
       </footer>
     </div>

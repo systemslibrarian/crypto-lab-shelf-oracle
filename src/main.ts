@@ -123,7 +123,11 @@ function boot(lab: Lab): void {
   };
 
   for (const tab of tabs) {
-    tab.addEventListener('click', () => activate(tab.dataset.panel as PanelId));
+    tab.addEventListener('click', () => {
+      activate(tab.dataset.panel as PanelId);
+      // A click also brings the panel's top to just under the sticky top bar (its scroll-margin-top).
+      panelFor(tab.dataset.panel as PanelId).scrollIntoView({ block: 'start' });
+    });
     // Arrow-key navigation is what the ARIA tabs pattern expects; without it a
     // keyboard reader can reach the list but not move inside it.
     tab.addEventListener('keydown', (event) => {
