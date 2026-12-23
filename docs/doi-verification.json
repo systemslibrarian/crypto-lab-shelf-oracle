@@ -49,6 +49,99 @@
       ],
       "bylineNote": "The available ePrint title page and coauthor publication list put Shi before Zheng; Crossref’s deposited proceedings metadata puts Zheng before Shi. The visible first-author et-al citation leaves that ordering unresolved.",
       "officialPreprint": "https://eprint.iacr.org/2023/452"
+    },
+    {
+      "catalogId": null,
+      "doi": "10.1145/293347.293350",
+      "title": "Private information retrieval",
+      "authors": [
+        "Benny Chor",
+        "Eyal Kushilevitz",
+        "Oded Goldreich",
+        "Madhu Sudan"
+      ],
+      "year": 1998,
+      "publisher": "Association for Computing Machinery",
+      "venue": "Journal of the ACM",
+      "volume": "45",
+      "issue": "6",
+      "pages": "965-981",
+      "citation": "Benny Chor et al. Private Information Retrieval. Journal of the ACM 45(6), 1998, pp. 965-981.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1145/293347.293350",
+      "editionNote": "Catalog row CL19763 lists the FOCS 1995 proceedings edition (doi:10.1109/sfcs.1995.492461), for which OpenAlex gives the year 2002; the 1998 Journal of the ACM edition, whose title, year and first author OpenAlex confirms, is cited. Author order is as OpenAlex lists it; the visible citation uses the first author and et al.",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "catalogId": "CL37051",
+      "doi": "10.1145/2898420.2898427",
+      "title": "Cryptanalysis of a Fast Private Information Retrieval Protocol",
+      "authors": [
+        "Jiayang Liu",
+        "Jingguo Bi"
+      ],
+      "year": 2016,
+      "publisher": "Association for Computing Machinery",
+      "venue": "Proceedings of the 3rd ACM International Workshop on ASIA Public-Key Cryptography",
+      "pages": "56-60",
+      "citation": "Jiayang Liu, Jingguo Bi. Cryptanalysis of a Fast Private Information Retrieval Protocol. Proceedings of the 3rd ACM International Workshop on ASIA Public-Key Cryptography (AsiaPKC 2016), pp. 56-60.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1145/2898420.2898427",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "catalogId": "CL078",
+      "doi": "10.1145/3830454.3846665",
+      "title": "New IND-CPA-D Attacks on BFV and BGV",
+      "authors": [
+        "Hyeongmin Choe",
+        "Minsik Kang",
+        "Damien Stehlé"
+      ],
+      "year": 2026,
+      "publisher": "Association for Computing Machinery",
+      "venue": "Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security",
+      "pages": "4732-4746",
+      "citation": "Hyeongmin Choe, Minsik Kang, Damien Stehlé. New IND-CPA-D Attacks on BFV and BGV. Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security (CCS 2026), pp. 4732-4746.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1145/3830454.3846665",
+      "bylineNote": "OpenAlex spells the second author Min-Sik Kang; the catalog row and the lab's research note use Minsik Kang and Kang.",
+      "officialPreprint": "https://eprint.iacr.org/2026/2546",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "catalogId": "CL3065",
+      "doi": "10.23919/DATE54114.2022.9774724",
+      "title": "RevEAL: Single-Trace Side-Channel Leakage of the SEAL Homomorphic Encryption Library",
+      "authors": [
+        "Furkan Aydin",
+        "Emre Karabulut",
+        "Seetal Potluri",
+        "Erdem Alkim",
+        "Aydin Aysu"
+      ],
+      "year": 2022,
+      "venue": "2022 Design, Automation & Test in Europe Conference & Exhibition (DATE)",
+      "pages": "1527-1532",
+      "citation": "Furkan Aydin, Emre Karabulut, Seetal Potluri, Erdem Alkim, Aydin Aysu. RevEAL: Single-Trace Side-Channel Leakage of the SEAL Homomorphic Encryption Library. 2022 Design, Automation & Test in Europe Conference & Exhibition (DATE), pp. 1527-1532.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.23919/DATE54114.2022.9774724",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "catalogId": "CL046",
+      "doi": "10.1109/JPROC.2026.3716615",
+      "title": "Private Information Retrieval: A Tutorial and Survey",
+      "authors": [
+        "Pranav Shriram Arunachalaramanan",
+        "Yue Chen",
+        "Ling Ren"
+      ],
+      "year": 2026,
+      "publisher": "Institute of Electrical and Electronics Engineers",
+      "venue": "Proceedings of the IEEE",
+      "volume": "114",
+      "issue": "6",
+      "pages": "809-835",
+      "citation": "Pranav Shriram Arunachalaramanan, Yue Chen, Ling Ren. Private Information Retrieval: A Tutorial and Survey. Proceedings of the IEEE 114(6), 2026, pp. 809-835.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1109/JPROC.2026.3716615",
+      "checkedUtc": "2026-12-23"
     }
   ],
   "otherReferences": [

@@ -139,16 +139,6 @@ The browser gate builds first and serves the production bundle, so what passes i
 
 ---
 
-## Related Demos
-
-- **[Oblivious Shelf](https://systemslibrarian.github.io/crypto-lab-oblivious-shelf/)** — two-server XOR IT-PIR (Chor et al. 1995) over a 16-entry shelf, step by step. The other half of this lab's trade.
-- **[Patron Shield](https://systemslibrarian.github.io/crypto-lab-patron-shield/)** — the same two-server scheme framed as library ethics, with a one-click collusion attack.
-- **[FHE Arena](https://systemslibrarian.github.io/crypto-lab-fhe-arena/)** — BGV/BFV with ciphertext-by-ciphertext multiplication, relinearization and the noise budget this lab borrows and puts to work.
-- **[Search Vault](https://systemslibrarian.github.io/crypto-lab-search-vault/)** — searchable encryption that deliberately leaks the access pattern, then inverts it with the count and IKK attacks. What happens when the leakage this lab refuses to produce is produced.
-- **[ORAM Vault](https://systemslibrarian.github.io/crypto-lab-oram-vault/)** — Path ORAM hides a logical access sequence from a server that observes data-dependent physical storage locations. Shelf Oracle's BFV routes perform the same full 64-record scan for every query. Its bounded stateful route instead exposes one secret-distributed probe per fixed chunk and depends on private one-use client state. Neither model hides query-event timing or count, and neither turns PIR into ORAM.
-
----
-
 ## Build & Verify
 
 **121 unit tests** across eight files, all passing (`npm test`).
@@ -234,10 +224,29 @@ At those defaults the budget display is capped at `log2(⌊q/t⌋) = 21.91` bits
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Original private information retrieval paper.** Benny Chor et al. Private Information Retrieval. Journal of the ACM 45(6), 1998, pp. 965-981. [doi:10.1145/293347.293350](https://doi.org/10.1145/293347.293350). Introduces private information retrieval, shows that completely hiding the retrieved item from a single database means sending the whole database, and builds schemes over replicated copies in which each server alone learns nothing about the item, among them a two-server scheme with O(n^(1/3)) communication: the non-colluding servers that One Server vs Two relies on and its collusion button takes away.
 - **Compressed-query PIR construction.** Sebastian Angel et al. PIR with Compressed Queries and Amortized Query Processing. 2018 IEEE Symposium on Security and Privacy (SP), pp. 962-979. [doi:10.1109/SP.2018.00062](https://doi.org/10.1109/SP.2018.00062). Published construction reference for the separately documented teaching adaptation.
 - **Stateful-preprocessing PIR construction.** Mingxun Zhou et al. Piano: Extremely Simple, Single-Server PIR with Sublinear Server Computation. 2024 IEEE Symposium on Security and Privacy (SP), pp. 4296-4314. [doi:10.1109/SP54263.2024.00055](https://doi.org/10.1109/SP54263.2024.00055). Published construction reference for the separately documented teaching adaptation.
 - **BFV encryption construction.** Junfeng Fan, Frederik Vercauteren. Somewhat Practical Fully Homomorphic Encryption. Cryptology ePrint Archive, Report 2012/144, 2012. [Official ePrint report](https://eprint.iacr.org/2012/144). Construction reference for the separate homomorphic-encryption path used by the direct and compressed routes.
+- **Attack locating the retrieved index in a lattice-based PIR.** Jiayang Liu, Jingguo Bi. Cryptanalysis of a Fast Private Information Retrieval Protocol. Proceedings of the 3rd ACM International Workshop on ASIA Public-Key Cryptography (AsiaPKC 2016), pp. 56-60. [doi:10.1145/2898420.2898427](https://doi.org/10.1145/2898420.2898427). Attacks the single-server lattice-based PIR protocol of Aguilar Melchor and Gaborit when the database has few elements, first uncovering a hidden linear relation between its public and noisy matrices and then locating the index the user retrieved: a server that breaks the encryption of a query learns exactly what The Server's View asks you to guess.
+- **IND-CPA-D attacks on BFV and BGV.** Hyeongmin Choe, Minsik Kang, Damien Stehlé. New IND-CPA-D Attacks on BFV and BGV. Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security (CCS 2026), pp. 4732-4746. [doi:10.1145/3830454.3846665](https://doi.org/10.1145/3830454.3846665). Presents three attacks on BFV and BGV for the setting in which the adversary learns computation results and the parameters rest on heuristic noise bounds, one of which crafts plaintexts that push the noise of BFV plaintext-ciphertext products past those bounds and recovers the secret key in OpenFHE: the work behind the decryption-feedback note in What It Does Not Hide, which this lab cites but does not reproduce.
+- **Side-channel attack on SEAL's BFV encryption.** Furkan Aydin, Emre Karabulut, Seetal Potluri, Erdem Alkim, Aydin Aysu. RevEAL: Single-Trace Side-Channel Leakage of the SEAL Homomorphic Encryption Library. 2022 Design, Automation & Test in Europe Conference & Exhibition (DATE), pp. 1527-1532. [doi:10.23919/DATE54114.2022.9774724](https://doi.org/10.23919/DATE54114.2022.9774724). Gives the first side-channel attack on homomorphic encryption, recovering the entire encrypted message from one power measurement of the Gaussian sampling in Microsoft SEAL's BFV encryption before version 3.6; in a PIR client that message is the selection vector, and this lab's encryption makes no attempt at side-channel resistance.
+- **Survey of private information retrieval.** Pranav Shriram Arunachalaramanan, Yue Chen, Ling Ren. Private Information Retrieval: A Tutorial and Survey. Proceedings of the IEEE 114(6), 2026, pp. 809-835. [doi:10.1109/JPROC.2026.3716615](https://doi.org/10.1109/JPROC.2026.3716615). Explains, for readers new to PIR, schemes that capture the main design paradigms, with information-theoretic or computational security, one server or several non-colluding servers, and with or without preprocessing, and compares their concrete efficiency: a map of the field around the two-server, direct, compressed and stateful routes this lab runs.
 
 <!-- END GENERATED FURTHER READING -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [Oblivious Shelf](https://systemslibrarian.github.io/crypto-lab-oblivious-shelf/)
+- [Patron Shield](https://systemslibrarian.github.io/crypto-lab-patron-shield/)
+- [FHE Arena](https://systemslibrarian.github.io/crypto-lab-fhe-arena/)
+- [Search Vault](https://systemslibrarian.github.io/crypto-lab-search-vault/)
+- [ORAM Vault](https://systemslibrarian.github.io/crypto-lab-oram-vault/)
+
+<!-- END GENERATED RELATED DEMOS -->
