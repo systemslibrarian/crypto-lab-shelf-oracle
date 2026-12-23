@@ -35,15 +35,19 @@ import { shelfToPlaintexts } from '../pir/records';
  * third buys budget and, past a point, crosses the only published modulus-bit
  * ceiling this lab compares against.
  *
- * The exhaustion is not simulated. At the smallest modulus a sixty-four-record
- * answer genuinely decrypts to garbage, the record's own integrity tag genuinely
- * fails, and coefficients genuinely come back outside the range the encoder can
- * produce. All three are reported separately, because two of them are checks a
- * real client could actually run and the third is not.
+ * The diagnostic performs a real classroom retrieval. At the smallest modulus
+ * some workloads still decode. Report the measured rounding margin, checksum
+ * and coefficient checks according to what happened in the run.
  */
 
 interface Failure {
   code: string;
+  detail: string;
+}
+
+interface DiagnosticResult {
+  tone: 'pass' | 'fail' | 'info';
+  label: string;
   detail: string;
 }
 
@@ -54,14 +58,14 @@ interface PanelState {
   /**
    * A failure raised by the RETRIEVE button, and only that button.
    *
-   * Kept separate from `tripFailure` because the two are different events with
+   * Kept separate from `tripResult` because the two are different events with
    * different meanings, and one field for both meant that pressing a demo
    * failure-code button silently replaced the retrieval verdict at the top of the
    * panel with a red failure that retrieval never produced.
    */
   runFailure: Failure | null;
-  /** A failure raised by one of the four demonstration buttons. */
-  tripFailure: Failure | null;
+  /** An observed outcome from one of the four diagnostic controls. */
+  tripResult: DiagnosticResult | null;
   tripRunning: boolean;
   tripGeneration: number;
   /** Why the last retrieval was thrown away, or null if none was. */
@@ -77,7 +81,7 @@ const state: PanelState = {
   text: '',
   running: false,
   runFailure: null,
-  tripFailure: null,
+  tripResult: null,
   tripRunning: false,
   tripGeneration: 0,
   retired: null,
@@ -95,7 +99,7 @@ const state: PanelState = {
  */
 function clearTrip(): void {
   state.tripGeneration += 1;
-  state.tripFailure = null;
+  state.tripResult = null;
   state.tripRunning = false;
 }
 
@@ -230,7 +234,13 @@ export function renderNoise(root: HTMLElement, lab: Lab): void {
 
   append(root, card('The failure codes', failureLab()));
 
-  announce(root, noiseHeadline(s.selectedIndex, assessment.atOrBelow128BitCeiling));
+  const retrievalHeadline = noiseHeadline(s.selectedIndex, assessment.atOrBelow128BitCeiling);
+  const diagnosticHeadline = state.tripRunning
+    ? ' Diagnostic: checking retrieval at the smallest modulus.'
+    : state.tripResult
+      ? ` Diagnostic: ${state.tripResult.label}. ${state.tripResult.detail}`
+      : '';
+  announce(root, retrievalHeadline + diagnosticHeadline);
 
   bind(root, lab);
 }
@@ -371,9 +381,10 @@ function failureLab(): HTMLElement {
     el(
       'p',
       { class: 'lede' },
-      `Four codes, each raised by real code on a real input — and they divide in two. Three are ` +
-        `REFUSALS: the protocol stops before it can produce an answer at all. The fourth, ` +
-        `NOISE_BUDGET_EXHAUSTED, is a REPORT after decoding. It flags a nonpositive measured margin, ` +
+      `Three controls demonstrate REFUSALS: the protocol stops before it can produce an answer at all. ` +
+        `The small-modulus control runs a retrieval at the current record size and shelf length. It reports ` +
+        `what happened in that run. ` +
+        `NOISE_BUDGET_EXHAUSTED is a REPORT after decoding. It flags a nonpositive measured margin, ` +
         `an out-of-range decoded coefficient in the record, or a record checksum mismatch. These checks answer ` +
         `different questions. This example does not authenticate the answer or establish database freshness.`
     ),
@@ -407,7 +418,7 @@ function failureLab(): HTMLElement {
       el(
         'button',
         { class: 'btn', type: 'button', 'data-role': 'trip-noise' },
-        'Trip NOISE_BUDGET_EXHAUSTED'
+        'Test smallest modulus'
       ),
       el('button', { class: 'btn', type: 'button', 'data-role': 'trip-clear' }, 'Clear'),
     ]),
@@ -416,13 +427,15 @@ function failureLab(): HTMLElement {
       { 'data-role': 'trip-out' },
       state.tripRunning
         ? el('p', { class: 'status-line' }, 'Running the small-modulus diagnostic…')
-        : state.tripFailure
-        ? verdict('fail', [
-            el('span', { class: 'fail-code' }, state.tripFailure.code),
+        : state.tripResult
+        ? verdict(state.tripResult.tone, [
+            el(state.tripResult.tone === 'fail' ? 'span' : 'strong',
+              { class: state.tripResult.tone === 'fail' ? 'fail-code' : undefined },
+              state.tripResult.label),
             ' — ',
-            state.tripFailure.detail,
+            state.tripResult.detail,
           ])
-        : el('p', { class: 'status-line' }, 'No failure raised. Press one of the buttons above.')
+        : el('p', { class: 'status-line' }, 'No diagnostic result. Choose a check above.')
     ),
     disclose('Which query rules does the server check?', [
       el(
@@ -506,22 +519,22 @@ function trip(root: HTMLElement, lab: Lab, fn: () => void): void {
   clearTrip();
   try {
     fn();
-    state.tripFailure = {
-      code: 'no failure',
-      detail: 'that input was accepted — which is itself worth knowing about.',
+    state.tripResult = {
+      tone: 'info',
+      label: 'Input accepted',
+      detail: 'This check did not raise a refusal.',
     };
   } catch (e) {
-    state.tripFailure = isPirError(e)
-      ? { code: e.code, detail: e.detail }
-      : { code: 'UNEXPECTED', detail: String(e) };
+    state.tripResult = isPirError(e)
+      ? { tone: 'fail', label: e.code, detail: e.detail }
+      : { tone: 'fail', label: 'UNEXPECTED', detail: String(e) };
   }
   redraw(root, lab);
 }
 
 /**
- * Raise NOISE_BUDGET_EXHAUSTED for real, without disturbing the lab's own
- * settings: run a complete retrieval at the smallest modulus on a private key
- * and a private shelf encoding, and report what came back.
+ * Run a real retrieval at the smallest modulus with a separate classroom
+ * key and the current workload. Keep its outcome separate from the main result.
  */
 async function tripNoise(root: HTMLElement, lab: Lab): Promise<void> {
   clearTrip();
@@ -529,7 +542,7 @@ async function tripNoise(root: HTMLElement, lab: Lab): Promise<void> {
   const s = lab.snapshot();
   state.tripRunning = true;
   redraw(root, lab);
-  let result: Failure;
+  let result: DiagnosticResult;
   try {
     const tiny = makeParams(MODULI[0].q, s.recordBytes);
     const rng = Rng.fromEntropy();
@@ -545,20 +558,21 @@ async function tripNoise(root: HTMLElement, lab: Lab): Promise<void> {
       bytesToCoefficients(s.records[s.selectedIndex], tiny.n)
     );
     result = decoded.failure
-      ? { code: decoded.failure.code, detail: decoded.failure.detail }
+      ? { tone: 'fail', label: decoded.failure.code, detail: decoded.failure.detail }
       : {
-          code: 'no failure',
-          detail: `the ${MODULI[0].label} modulus carried a ${s.shelfSize}-record answer after all — ` +
-            `budget ${decoded.budgetBits.toFixed(2)} bits.`,
+          tone: 'pass',
+          label: 'Decoded at the smallest modulus',
+          detail: `${s.shelfSize} records at ${MODULI[0].label} with ${decoded.budgetBits.toFixed(2)} bits of measured margin. ` +
+            'The record checksum matched and its coefficients were in range.',
         };
   } catch (e) {
     result = isPirError(e)
-      ? { code: e.code, detail: e.detail }
-      : { code: 'UNEXPECTED', detail: String(e) };
+      ? { tone: 'fail', label: e.code, detail: e.detail }
+      : { tone: 'fail', label: 'UNEXPECTED', detail: String(e) };
   }
   if (generation !== state.tripGeneration) return;
   state.tripRunning = false;
-  state.tripFailure = result;
+  state.tripResult = result;
   redraw(root, lab);
 }
 

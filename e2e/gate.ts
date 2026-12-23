@@ -1157,7 +1157,7 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
     ['Trip DIM_MISMATCH', 'DIM_MISMATCH'],
     ['Trip INDEX_OUT_OF_RANGE', 'INDEX_OUT_OF_RANGE'],
     ['Trip PARAM_UNSAFE', 'PARAM_UNSAFE'],
-    ['Trip NOISE_BUDGET_EXHAUSTED', 'NOISE_BUDGET_EXHAUSTED'],
+    ['Test smallest modulus', 'NOISE_BUDGET_EXHAUSTED'],
   ] as const) {
     await page.getByRole('button', { name: button }).click();
     await expect(page.locator('#panel-noise [data-role="trip-out"] .fail-code')).toHaveText(code);
@@ -1166,7 +1166,7 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
 
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(page.locator('#panel-noise [data-role="trip-out"]')).toContainText(
-    'No failure raised'
+    'No diagnostic result'
   );
 
   await page.locator('#panel-noise details.disclose > summary').click();

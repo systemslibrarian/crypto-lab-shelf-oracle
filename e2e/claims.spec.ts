@@ -1535,6 +1535,37 @@ test.describe('the page does not fight the reader', () => {
     await expect(page.locator('#panel-noise [data-role="out"] .fail-code')).toHaveCount(0);
   });
 
+  test('a small-modulus diagnostic can decode and reports a distinct result', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 850 });
+    await boot(page);
+    await openTab(page, /Noise Exhaustion/, '#panel-noise');
+    await page.selectOption('#noise-record', '128');
+    await page.selectOption('#noise-shelf', '16');
+    // Make this single classroom diagnostic run reproducible.
+    await page.evaluate(() => {
+      const original = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (array) => {
+        crypto.getRandomValues = original;
+        if (array === null) throw new TypeError('Expected a buffer');
+        new Uint8Array(array.buffer, array.byteOffset, array.byteLength).fill(0x2a);
+        return array;
+      };
+    });
+    const panel = page.locator('#panel-noise');
+    const diagnostic = panel.getByRole('button', { name: 'Test smallest modulus' });
+    const output = panel.locator('[data-role="trip-out"]');
+    await diagnostic.press('Enter');
+    await expect(output.locator('.verdict-pass')).toContainText('Decoded at the smallest modulus');
+    await expect(output.locator('.verdict-pass')).toContainText('The record checksum matched');
+    await expect(output.locator('.fail-code')).toHaveCount(0);
+    await expect(panel.getByRole('status')).toContainText('Diagnostic: Decoded at the smallest modulus');
+    await expect(panel.locator('[data-role="out"]')).toContainText('Not run yet');
+    await expect(diagnostic).toBeFocused();
+    const scan = await new AxeBuilder({ page }).include('#panel-noise')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(scan.violations).toEqual([]);
+  });
+
   test('clear retires a small-modulus diagnostic that has not finished', async ({ page }) => {
     await boot(page);
     await openTab(page, /Noise Exhaustion/, '#panel-noise');
@@ -1560,7 +1591,7 @@ test.describe('the page does not fight the reader', () => {
 
     const panel = page.locator('#panel-noise');
     const output = panel.locator('[data-role="trip-out"]');
-    await panel.getByRole('button', { name: 'Trip NOISE_BUDGET_EXHAUSTED' }).click();
+    await panel.getByRole('button', { name: 'Test smallest modulus' }).click();
     await panel.getByRole('button', { name: 'Clear', exact: true }).click();
     await page.evaluate(async () => {
       const finish = (window as Window & { finishShelfDiagnostic?: () => Promise<void> }).finishShelfDiagnostic;
@@ -1568,7 +1599,7 @@ test.describe('the page does not fight the reader', () => {
       await finish();
       await new Promise(requestAnimationFrame);
     });
-    await expect(output).toContainText('No failure raised');
+    await expect(output).toContainText('No diagnostic result');
     await expect(output.locator('.fail-code')).toHaveCount(0);
   });
 
