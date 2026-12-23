@@ -166,9 +166,10 @@ export function renderExpand(root: HTMLElement, lab: Lab): void {
             type: 'button',
             'data-role': 'run-expansion',
             disabled: !inBound,
+            'aria-busy': state.running ? 'true' : undefined,
             'aria-disabled': state.running ? 'true' : undefined,
           },
-          state.running ? 'Running real expansion…' : 'Run direct and compressed queries'
+          'Run direct and compressed queries'
         ),
       ]),
       el('div', { 'data-role': 'expansion-out' }, output()),
@@ -338,7 +339,8 @@ function output(): HTMLElement {
       ['Selected record', `${r.globalIndex} — ${r.title}`],
       [
         'Client-only selection',
-        `block ${r.selectedBlock} of ${r.blockCount - 1}; local index ${r.localIndex} — neither value is serialized as a plaintext field`,
+        `Block index ${r.selectedBlock} (0–${r.blockCount - 1} across ${r.blockCount} blocks); ` +
+          `index ${r.localIndex} within that block. Neither value is serialized as a plaintext field.`,
       ],
       [
         'Compressed plaintexts',
@@ -350,15 +352,19 @@ function output(): HTMLElement {
       ['HES modulus-bit comparison', r.securitySummary],
       ['Binary gadget', `${r.digitCount} digits per switch key`],
       ['Evaluation-key generation + serialization', `${r.costs.keySamples} noisy RLWE samples; ${formatMs(r.timings.evaluationKeyMs)}`],
-      ['Amortized upload crossover', `compressed cumulative upload becomes smaller on query ${r.costs.crossoverQueries}`],
+      [
+        'Amortized upload crossover',
+        `With the same evaluation keys sent once, cumulative compressed upload becomes smaller on query ${r.costs.crossoverQueries}.`,
+      ],
     ]),
     el(
       'p',
       { class: 'inline-note' },
-      `“One ciphertext” describes each 16-record block, not this whole 64-record query. The ` +
-        `${formatBytes(r.costs.evaluationKeyBytes)} evaluation-key payload is reusable, so the first compressed run is larger. ` +
-        `Repeated queries amortize it, but the server still expands ${r.blockCount} blocks, touches all ${FULL_CATALOG_LENGTH} ` +
-        `records and returns ${r.blockCount} fixed ciphertexts so the selected block is not exposed.`
+      `“One ciphertext” describes each 16-record block. The first compressed upload includes ` +
+        `${formatBytes(r.costs.evaluationKeyBytes)} of evaluation keys. A sequence using the same client key can send its ` +
+        `evaluation keys once and reuse them. This panel generates a fresh key and setup on every Run, so the crossover ` +
+        `is calculated from the measured byte counts. Each query still expands ${r.blockCount} blocks, touches all ${FULL_CATALOG_LENGTH} ` +
+        `records and returns ${r.blockCount} fixed ciphertexts to keep the response shape independent of the selected block.`
     ),
     el('h4', {}, 'Expansion trace'),
     scroller('Compressed-query expansion trace', traceTable),
