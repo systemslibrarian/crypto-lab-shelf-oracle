@@ -882,11 +882,12 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await scanAt('Server view: encryption randomness reuse switched on — the danger callout');
 
   await page.getByRole('button', { name: /Run 40 trials/ }).click();
-  await expect(page.locator('#panel-server [data-role="trial-out"] .verdict-alarm')).toContainText(
-    'Reused randomness'
+  const trialObservations = page.locator('#panel-server [data-role="trial-out"] .verdict-info');
+  await expect(trialObservations.filter({ hasText: 'Reused randomness:' })).toContainText(
+    'Reused randomness:'
   );
-  await expect(page.locator('#panel-server [data-role="trial-out"] .verdict-pass')).toContainText(
-    'Fresh randomness'
+  await expect(trialObservations.filter({ hasText: 'Fresh randomness:' })).toContainText(
+    'Fresh randomness:'
   );
   await scanAt('Server view: the distinguisher result — chance against certainty');
 
@@ -975,7 +976,7 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
     page.locator('#panel-expand table', { hasText: 'X → X^g' }).locator('tbody tr')
   ).toHaveCount(4);
   await expect(page.locator('#panel-expand')).toContainText(
-    'block 2 of 3; local index 9 — neither value is serialized as a plaintext field'
+    'Block index 2 (0–3 across 4 blocks); index 9 within that block. Neither value is serialized as a plaintext field.'
   );
   await expect(page.getByRole('button', { name: 'Run direct and compressed queries' })).toBeFocused();
   await scanAt('Compressed query: four-block full-catalog expansion complete, record and tag agree');

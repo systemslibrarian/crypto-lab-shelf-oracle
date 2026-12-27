@@ -378,7 +378,7 @@ test.describe('compressed-query expansion is executed and costed from this imple
     await expect(checks).toContainText(`Direct route: ${shelfText}`);
     await expect(checks).toContainText(`Compressed route, selected response: ${shelfText}`);
     await expect(page.locator('#panel-expand')).toContainText(
-      'block 2 of 3; local index 9 — neither value is serialized as a plaintext field'
+      'Block index 2 (0–3 across 4 blocks); index 9 within that block. Neither value is serialized as a plaintext field.'
     );
   });
 
